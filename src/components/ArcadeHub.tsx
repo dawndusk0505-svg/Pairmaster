@@ -59,19 +59,19 @@ export const ArcadeHub: React.FC<ArcadeHubProps> = ({
   const currentMeta = ARCADE_GAMES_META.find((g) => g.id === selectedGame) || ARCADE_GAMES_META[0];
 
   return (
-    <div className="space-y-3">
+    <div className={isFullscreen ? 'space-y-1' : 'space-y-3'}>
       {isFullscreen ? (
         /* Compact Floating Control Bar during Fullscreen Play */
-        <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-pink-200/80 shadow-xs px-3 sm:px-6 py-2 select-none mb-1">
+        <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-pink-200/80 shadow-xs px-3 sm:px-6 py-1.5 select-none">
           <div className="max-w-6xl mx-auto flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <CandySticker symbol={currentMeta.iconEmoji} className="w-6 h-6 shrink-0" />
+              <CandySticker symbol={currentMeta.iconEmoji} className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
               <div className="min-w-0">
                 <p className="text-xs sm:text-sm font-black text-slate-900 truncate">
                   {currentMeta.title}
                 </p>
                 <p className="text-[10px] font-bold text-pink-500 hidden sm:block">
-                  全螢幕鎖定模式 · 切換視窗或登入都唔會意外彈出
+                  全螢幕鎖定模式 · 唯有按「退出全螢幕」鍵才會退出
                 </p>
               </div>
             </div>
@@ -256,7 +256,11 @@ export const ArcadeHub: React.FC<ArcadeHubProps> = ({
             />
           )}
           {selectedGame === 'merge' && (
-            <SpiritMergeGame isActiveTab={isActiveTab} onOpenMyRecords={onOpenMyRecords} />
+            <SpiritMergeGame
+              isActiveTab={isActiveTab}
+              isFullscreen={isFullscreen}
+              onOpenMyRecords={onOpenMyRecords}
+            />
           )}
           {selectedGame === 'tower' && (
             <SpiritTowerGame isActiveTab={isActiveTab} onOpenMyRecords={onOpenMyRecords} />
@@ -265,7 +269,11 @@ export const ArcadeHub: React.FC<ArcadeHubProps> = ({
             <FriendDuelGame isActiveTab={isActiveTab} onOpenMyRecords={onOpenMyRecords} />
           )}
           {selectedGame === 'crush' && (
-            <CandyCrushGame isActiveTab={isActiveTab} onOpenMyRecords={onOpenMyRecords} />
+            <CandyCrushGame
+              isActiveTab={isActiveTab}
+              isFullscreen={isFullscreen}
+              onOpenMyRecords={onOpenMyRecords}
+            />
           )}
         </Suspense>
       </div>

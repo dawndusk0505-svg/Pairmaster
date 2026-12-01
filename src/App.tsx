@@ -98,8 +98,17 @@ function AppContent() {
         (document as Document & { webkitFullscreenEnabled?: boolean }).webkitFullscreenEnabled
     );
 
-  // Sync native browser fullscreen indicator WITHOUT forcing exit from our locked full-viewport mode
-  // (prevents Google login popups, file pickers, mobile keyboard/swipe gestures from kicking players out)
+  // On phones/tablets, browser native requestFullscreen() arms OS-level "swipe down to exit fullscreen",
+  // which hijacks downward tile pushes in match-3. Keep locked 100dvh app-fullscreen on touch devices
+  // and only trigger native requestFullscreen automatically on desktop pointer devices.
+  const isTouchPrimaryDevice =
+    typeof window !== 'undefined' &&
+    Boolean(
+      window.matchMedia?.('(pointer: coarse)').matches ||
+        (navigator.maxTouchPoints > 0 && window.innerWidth <= 1024)
+    );
+
+  // Sync native browser fullscreen indicator WITHOUT ever forcing exit from our locked full-viewport mode
   useEffect(() => {
     const onFsChange = () => {
       const doc = document as Document & { webkitFullscreenElement?: Element | null };
@@ -171,6 +180,23 @@ function AppContent() {
 
     let lastY = 0;
 
+    const isInteractiveControl = (target: EventTarget | null): boolean => {
+      if (!(target instanceof Element)) return false;
+      return Boolean(
+        target.closest('button, a, input, textarea, select, [role="button"], [contenteditable="true"]')
+      );
+    };
+
+    const isLockedGameSurface = (target: EventTarget | null): boolean => {
+      if (!(target instanceof Element)) return false;
+      if (isInteractiveControl(target)) return false;
+      return Boolean(
+        target instanceof HTMLCanvasElement ||
+          target.closest('[data-lock-touch="true"]') ||
+          target.closest('.touch-none')
+      );
+    };
+
     const findScrollable = (target: EventTarget | null): HTMLElement => {
       let node = target instanceof HTMLElement ? target : null;
       while (node && node !== container) {
@@ -197,6 +223,14 @@ function AppContent() {
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length !== 1) return;
       lastY = e.touches[0].clientY;
+
+      // Prevent browser scroll/pull-to-refresh gesture recognition at touchstart on game boards;
+      // Pointer Events (pointerdown/move/up) continue firing normally for tile swipes.
+      if (isLockedGameSurface(e.target) && e.cancelable) {
+        e.preventDefault();
+        return;
+      }
+
       const scrollEl = findScrollable(e.target);
       clampScrollAwayFromEdges(scrollEl);
     };
@@ -215,7 +249,7 @@ function AppContent() {
       ) {
         return;
       }
-      if (target instanceof Element && target.closest('.touch-none')) {
+      if (isLockedGameSurface(target)) {
         e.preventDefault();
         return;
       }
@@ -224,7 +258,7 @@ function AppContent() {
       const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight;
       const hasOverflow = maxScroll > 2;
 
-      // Immediately block pull-down when no overflow or when at/near top (no dx/dy bypass!)
+      // Immediately block pull-down when no overflow or when at/near top/bottom edges
       if (!hasOverflow || (dy > 0 && scrollEl.scrollTop <= 1) || (dy < 0 && scrollEl.scrollTop >= maxScroll - 1)) {
         e.preventDefault();
       }
@@ -234,7 +268,7 @@ function AppContent() {
       clampScrollAwayFromEdges(scroller);
     };
 
-    container.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
+    container.addEventListener('touchstart', onTouchStart, { passive: false, capture: true });
     container.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
     scroller.addEventListener('scroll', onScroll, { passive: true });
     return () => {
@@ -276,6 +310,7 @@ function AppContent() {
     const nativeEl = doc.fullscreenElement || doc.webkitFullscreenElement || null;
 
     if (isFullscreenMode) {
+      document.documentElement.classList.remove('fullscreen-lock');
       setIsFullscreenMode(false);
       setIsNativeFullscreen(false);
       if (nativeEl) {
@@ -292,9 +327,12 @@ function AppContent() {
       return;
     }
 
+    document.documentElement.classList.add('fullscreen-lock');
     setIsFullscreenMode(true);
-    requestNativeFullscreen();
-  }, [isFullscreenMode, requestNativeFullscreen]);
+    if (!isTouchPrimaryDevice) {
+      requestNativeFullscreen();
+    }
+  }, [isFullscreenMode, isTouchPrimaryDevice, requestNativeFullscreen]);
 
   useEffect(() => {
     preloadThemeItems(MATCH_THEMES[0].items);
@@ -470,7 +508,7 @@ function AppContent() {
         ref={scrollBodyRef}
         className={
           isFullscreenMode
-            ? 'flex-1 min-h-0 overflow-y-auto overscroll-none pb-6 touch-pan-y'
+            ? 'flex-1 min-h-0 overflow-y-auto overscroll-none pb-2'
             : 'flex-1 pb-14'
         }
       >
@@ -623,7 +661,10 @@ function AppContent() {
         )}
 
         {/* Preserved Tab Panels with Lazy-Loaded Heavy Arcade & Collection Modules */}
-        <section id="game-workspace" className="mt-2 scroll-mt-16">
+        <section
+          id="game-workspace"
+          className={isFullscreenMode ? 'mt-0 scroll-mt-0' : 'mt-2 scroll-mt-16'}
+        >
           <div className={activeTab === 'arcade' ? 'block' : 'hidden'}>
             <Suspense
               fallback={
@@ -641,7 +682,10 @@ function AppContent() {
                 isFullscreen={isFullscreenMode}
                 onToggleFullscreen={handleToggleFullscreen}
                 showNativeFullscreenRestore={
-                  isFullscreenMode && canNativeFullscreen && !isNativeFullscreen
+                  isFullscreenMode &&
+                  !isTouchPrimaryDevice &&
+                  canNativeFullscreen &&
+                  !isNativeFullscreen
                 }
                 onRequestNativeFullscreen={requestNativeFullscreen}
               />

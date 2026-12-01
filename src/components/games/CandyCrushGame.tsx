@@ -38,6 +38,7 @@ import {
 
 export interface CandyCrushGameProps {
   isActiveTab?: boolean;
+  isFullscreen?: boolean;
   onOpenMyRecords?: () => void;
 }
 
@@ -718,6 +719,7 @@ function drawCandySprite(
 
 export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
   isActiveTab = true,
+  isFullscreen = false,
   onOpenMyRecords,
 }) => {
   const {
@@ -768,20 +770,43 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
   const [isMuted, setIsMuted] = useState<boolean>(() => soundFx.getIsMuted());
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const trayRef = useRef<HTMLDivElement | null>(null);
   const spritesRef = useRef<CandySpriteBank | null>(null);
   const mountedRef = useRef(true);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const blockTouchScroll = (e: TouchEvent) => {
+    const tray = trayRef.current;
+    if (!canvas && !tray) return;
+
+    const blockTouchGesture = (e: TouchEvent) => {
+      const target = e.target;
+      if (target instanceof Element && target.closest('button, a, input, select, textarea')) {
+        return;
+      }
       if (e.touches.length <= 1 && e.cancelable) {
         e.preventDefault();
       }
     };
-    canvas.addEventListener('touchmove', blockTouchScroll, { passive: false });
+
+    if (canvas) {
+      canvas.addEventListener('touchstart', blockTouchGesture, { passive: false });
+      canvas.addEventListener('touchmove', blockTouchGesture, { passive: false });
+    }
+    if (tray) {
+      tray.addEventListener('touchstart', blockTouchGesture, { passive: false });
+      tray.addEventListener('touchmove', blockTouchGesture, { passive: false });
+    }
+
     return () => {
-      canvas.removeEventListener('touchmove', blockTouchScroll);
+      if (canvas) {
+        canvas.removeEventListener('touchstart', blockTouchGesture);
+        canvas.removeEventListener('touchmove', blockTouchGesture);
+      }
+      if (tray) {
+        tray.removeEventListener('touchstart', blockTouchGesture);
+        tray.removeEventListener('touchmove', blockTouchGesture);
+      }
     };
   }, []);
 
@@ -2124,47 +2149,95 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
   const activeSpiritsPreview = CANDY_KINDS.slice(0, activeMode.activeKindCount);
 
   return (
-    <div className="max-w-4xl mx-auto p-3 sm:p-6 space-y-4">
+    <div
+      className={
+        isFullscreen
+          ? 'max-w-3xl mx-auto px-2 sm:px-4 py-1 space-y-1.5'
+          : 'max-w-4xl mx-auto p-3 sm:p-6 space-y-4'
+      }
+    >
       {/* Top Mode Bar + Level Adventure HUD + Star Ribbon */}
-      <div className="bg-white/95 border-2 border-pink-200 rounded-3xl p-4 shadow-sm space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
-              <CandySticker symbol="🍭" className="w-6 h-6" />
-              <span>精靈星願碰碰樂（Spirit Crush）</span>
-            </h2>
-            <p className="text-xs font-bold text-slate-500 mt-0.5">
-              採用王國精靈登場！4 連消出條紋、T/L 型出包裝炸彈、5 連消出彩虹精靈球！
-            </p>
-          </div>
+      <div
+        className={`bg-white/95 border-2 border-pink-200 shadow-sm ${
+          isFullscreen ? 'rounded-2xl p-2 sm:p-3 space-y-1.5' : 'rounded-3xl p-4 space-y-3'
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {!isFullscreen && (
+            <div>
+              <h2 className="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
+                <CandySticker symbol="🍭" className="w-6 h-6" />
+                <span>精靈星願碰碰樂（Spirit Crush）</span>
+              </h2>
+              <p className="text-xs font-bold text-slate-500 mt-0.5">
+                採用王國精靈登場！4 連消出條紋、T/L 型出包裝炸彈、5 連消出彩虹精靈球！
+              </p>
+            </div>
+          )}
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {MODE_TABS.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => {
-                  soundFx.playClick();
-                  if (m.id === 'level') {
-                    startNewGame('level', crushProgress.level);
-                  } else {
-                    startNewGame(m.id);
-                  }
-                }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer whitespace-nowrap ${
-                  modeId === m.id
-                    ? 'bg-gradient-to-r from-pink-500 to-rose-400 text-white border-pink-500 shadow-xs'
-                    : 'bg-pink-50/70 text-slate-600 border-pink-200 hover:border-pink-400 hover:text-pink-600'
-                }`}
-              >
-                {m.id === 'level' ? `👑 ${m.label}` : m.label}
-              </button>
-            ))}
+          <div className={`flex flex-wrap items-center gap-1.5 ${isFullscreen ? 'w-full justify-between' : ''}`}>
+            <div className="flex flex-wrap items-center gap-1">
+              {MODE_TABS.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => {
+                    soundFx.playClick();
+                    if (m.id === 'level') {
+                      startNewGame('level', crushProgress.level);
+                    } else {
+                      startNewGame(m.id);
+                    }
+                  }}
+                  className={`${
+                    isFullscreen ? 'px-2 py-1 text-[11px] rounded-lg' : 'px-3 py-1.5 text-xs rounded-xl'
+                  } font-black border transition-all cursor-pointer whitespace-nowrap ${
+                    modeId === m.id
+                      ? 'bg-gradient-to-r from-pink-500 to-rose-400 text-white border-pink-500 shadow-xs'
+                      : 'bg-pink-50/70 text-slate-600 border-pink-200 hover:border-pink-400 hover:text-pink-600'
+                  }`}
+                >
+                  {m.id === 'level' ? `👑 ${m.label}` : m.label}
+                </button>
+              ))}
+            </div>
+
+            {isFullscreen && modeId === 'level' && (
+              <div className="flex items-center gap-1 bg-pink-50 border border-pink-200 rounded-xl px-1.5 py-0.5">
+                <button
+                  type="button"
+                  disabled={playingLevel <= 1}
+                  onClick={() => {
+                    soundFx.playClick();
+                    startNewGame('level', playingLevel - 1);
+                  }}
+                  title="上一關"
+                  className="w-6 h-6 rounded-lg flex items-center justify-center text-pink-600 hover:bg-white disabled:opacity-35 cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <span className="px-1 text-[11px] font-black font-mono tabular-nums text-pink-700">
+                  第 {playingLevel} 關
+                </span>
+                <button
+                  type="button"
+                  disabled={playingLevel >= crushProgress.level}
+                  onClick={() => {
+                    soundFx.playClick();
+                    startNewGame('level', playingLevel + 1);
+                  }}
+                  title="下一已解鎖關卡"
+                  className="w-6 h-6 rounded-lg flex items-center justify-center text-pink-600 hover:bg-white disabled:opacity-35 cursor-pointer"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Endless Level Progression & Cloud Save Banner */}
-        {modeId === 'level' && (
+        {/* Endless Level Progression & Cloud Save Banner (compact hidden in fullscreen since level switcher is inline above) */}
+        {modeId === 'level' && !isFullscreen && (
           <div className="bg-gradient-to-r from-pink-50 via-rose-50/90 to-amber-50 border-2 border-pink-200 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               {activeMode.guardian && (
@@ -2264,45 +2337,63 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
         )}
 
         {/* Live HUD Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-          <div className="bg-gradient-to-br from-pink-50 to-rose-50 border border-pink-200 rounded-2xl px-3 py-2">
-            <span className="text-[10px] font-bold text-pink-600 flex items-center justify-between gap-1">
-              <span className="inline-flex items-center gap-1">
-                <Trophy className="w-3 h-3" />
-                <span>目標 {activeMode.targetScore.toLocaleString()}</span>
+        <div
+          className={
+            isFullscreen
+              ? 'grid grid-cols-4 gap-1.5'
+              : 'grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1'
+          }
+        >
+          <div
+            className={`bg-gradient-to-br from-pink-50 to-rose-50 border border-pink-200 ${
+              isFullscreen ? 'rounded-xl px-2 py-1' : 'rounded-2xl px-3 py-2'
+            }`}
+          >
+            <span className="text-[10px] font-bold text-pink-600 flex items-center justify-between gap-1 truncate">
+              <span className="inline-flex items-center gap-0.5 truncate">
+                <Trophy className="w-3 h-3 shrink-0" />
+                <span className="truncate">
+                  {isFullscreen ? activeMode.targetScore : `目標 ${activeMode.targetScore.toLocaleString()}`}
+                </span>
               </span>
               {targetClearedLive && (
-                <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-emerald-500 text-white">
-                  已達標
+                <span className="text-[9px] font-black px-1 py-0.5 rounded bg-emerald-500 text-white shrink-0">
+                  達標
                 </span>
               )}
             </span>
-            <p className="text-xl font-black font-mono tabular-nums text-slate-900">{score}</p>
+            <p className={`${isFullscreen ? 'text-sm sm:text-base' : 'text-xl'} font-black font-mono tabular-nums text-slate-900`}>
+              {score}
+            </p>
           </div>
 
-          <div className="bg-gradient-to-br from-amber-50 to-yellow-50 border border-amber-200 rounded-2xl px-3 py-2">
+          <div
+            className={`bg-gradient-to-br from-amber-50 to-yellow-50 border border-amber-200 ${
+              isFullscreen ? 'rounded-xl px-2 py-1' : 'rounded-2xl px-3 py-2'
+            }`}
+          >
             {activeMode.movesLimit !== null ? (
               <>
-                <span className="text-[10px] font-bold text-amber-700 flex items-center gap-1">
-                  <Target className="w-3 h-3" />
-                  <span>剩餘步數</span>
+                <span className="text-[10px] font-bold text-amber-700 flex items-center gap-0.5 truncate">
+                  <Target className="w-3 h-3 shrink-0" />
+                  <span>{isFullscreen ? '步數' : '剩餘步數'}</span>
                 </span>
                 <p
-                  className={`text-xl font-black font-mono tabular-nums ${
+                  className={`${isFullscreen ? 'text-sm sm:text-base' : 'text-xl'} font-black font-mono tabular-nums ${
                     movesLeft <= 5 ? 'text-rose-600 animate-pulse' : 'text-amber-700'
                   }`}
                 >
-                  {movesLeft} 步
+                  {movesLeft}{isFullscreen ? '' : ' 步'}
                 </p>
               </>
             ) : (
               <>
-                <span className="text-[10px] font-bold text-amber-700 flex items-center gap-1">
-                  <Clock className="w-3 h-3" />
-                  <span>剩餘秒數</span>
+                <span className="text-[10px] font-bold text-amber-700 flex items-center gap-0.5 truncate">
+                  <Clock className="w-3 h-3 shrink-0" />
+                  <span>{isFullscreen ? '秒數' : '剩餘秒數'}</span>
                 </span>
                 <p
-                  className={`text-xl font-black font-mono tabular-nums ${
+                  className={`${isFullscreen ? 'text-sm sm:text-base' : 'text-xl'} font-black font-mono tabular-nums ${
                     timeLeft <= 10 ? 'text-rose-600 animate-pulse' : 'text-amber-700'
                   }`}
                 >
@@ -2312,36 +2403,46 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
             )}
           </div>
 
-          <div className="bg-gradient-to-br from-violet-50 to-fuchsia-50 border border-violet-200 rounded-2xl px-3 py-2">
-            <span className="text-[10px] font-bold text-violet-700 flex items-center gap-1">
-              <Zap className="w-3 h-3" />
-              <span>連消爆發</span>
+          <div
+            className={`bg-gradient-to-br from-violet-50 to-fuchsia-50 border border-violet-200 ${
+              isFullscreen ? 'rounded-xl px-2 py-1' : 'rounded-2xl px-3 py-2'
+            }`}
+          >
+            <span className="text-[10px] font-bold text-violet-700 flex items-center gap-0.5 truncate">
+              <Zap className="w-3 h-3 shrink-0" />
+              <span>{isFullscreen ? '連消' : '連消爆發'}</span>
             </span>
-            <p className="text-xl font-black font-mono tabular-nums text-violet-700">
-              {combo > 1 ? `×${combo}` : `最高 ×${maxCombo}`}
+            <p className={`${isFullscreen ? 'text-sm sm:text-base' : 'text-xl'} font-black font-mono tabular-nums text-violet-700`}>
+              {combo > 1 ? `×${combo}` : isFullscreen ? `×${maxCombo}` : `最高 ×${maxCombo}`}
             </p>
           </div>
 
-          <div className="bg-gradient-to-br from-rose-50 to-orange-50 border border-rose-200 rounded-2xl px-3 py-2">
-            <span className="text-[10px] font-bold text-rose-600 flex items-center gap-1">
-              <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
-              <span>個人最高 · 王國榜首</span>
+          <div
+            className={`bg-gradient-to-br from-rose-50 to-orange-50 border border-rose-200 ${
+              isFullscreen ? 'rounded-xl px-2 py-1' : 'rounded-2xl px-3 py-2'
+            }`}
+          >
+            <span className="text-[10px] font-bold text-rose-600 flex items-center gap-0.5 truncate">
+              <Star className="w-3 h-3 fill-amber-400 text-amber-500 shrink-0" />
+              <span>{isFullscreen ? '最高分' : '個人最高 · 王國榜首'}</span>
             </span>
-            <p className="text-sm font-black font-mono tabular-nums text-rose-700 truncate pt-1">
-              {highScore} {publicBest ? `/ 榜首 ${publicBest.highScore}` : ''}
+            <p className={`${isFullscreen ? 'text-sm sm:text-base pt-0' : 'text-sm pt-1'} font-black font-mono tabular-nums text-rose-700 truncate`}>
+              {highScore} {!isFullscreen && publicBest ? `/ 榜首 ${publicBest.highScore}` : ''}
             </p>
           </div>
         </div>
 
         {/* Authentic 3-Star Milestone Progress Bar */}
-        <div className="space-y-1.5 pt-0.5">
-          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold text-slate-600">
-            <span>{activeMode.shortDesc}</span>
-            <span className="font-mono tabular-nums text-pink-600 font-black">
-              目前 {currentStars}★（3★ 門檻 {activeMode.threeStarScore.toLocaleString()}）
-            </span>
-          </div>
-          <div className="relative h-3.5 w-full bg-pink-100 rounded-full overflow-visible border border-pink-200 shadow-inner">
+        <div className={isFullscreen ? 'pt-0.5' : 'space-y-1.5 pt-0.5'}>
+          {!isFullscreen && (
+            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold text-slate-600">
+              <span>{activeMode.shortDesc}</span>
+              <span className="font-mono tabular-nums text-pink-600 font-black">
+                目前 {currentStars}★（3★ 門檻 {activeMode.threeStarScore.toLocaleString()}）
+              </span>
+            </div>
+          )}
+          <div className={`relative ${isFullscreen ? 'h-2.5' : 'h-3.5'} w-full bg-pink-100 rounded-full overflow-visible border border-pink-200 shadow-inner`}>
             <div className="h-full w-full rounded-full overflow-hidden">
               <div
                 className="h-full transition-all duration-300 rounded-full bg-gradient-to-r from-pink-500 via-amber-400 to-emerald-400"
@@ -2360,7 +2461,9 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
                 style={{ left: `${m.pct}%` }}
               >
                 <span
-                  className={`w-5 h-5 rounded-full border-2 flex items-center justify-center text-[9px] font-black shadow-xs transition-transform ${
+                  className={`${
+                    isFullscreen ? 'w-4 h-4 text-[8px]' : 'w-5 h-5 text-[9px]'
+                  } rounded-full border-2 flex items-center justify-center font-black shadow-xs transition-transform ${
                     m.reached
                       ? 'bg-amber-400 border-white text-white scale-110'
                       : 'bg-white border-pink-300 text-pink-400'
@@ -2375,37 +2478,45 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
       </div>
 
       {/* Main 60fps Canvas Arena */}
-      <div className="bg-white/95 border-2 border-pink-200 rounded-3xl p-3 sm:p-5 shadow-lg space-y-3 relative">
+      <div
+        className={`bg-white/95 border-2 border-pink-200 shadow-lg relative ${
+          isFullscreen ? 'rounded-2xl p-2 sm:p-3 space-y-1.5' : 'rounded-3xl p-3 sm:p-5 space-y-3'
+        }`}
+      >
         {/* Active Spirits Lineup Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-pink-100">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-black text-pink-600 mr-0.5">本關出戰精靈：</span>
-            {activeSpiritsPreview.map((sp) => (
-              <div
-                key={sp.spiritId}
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xl bg-white border border-pink-200 shadow-2xs"
-              >
-                <img
-                  src={sp.src}
-                  alt={sp.name}
-                  referrerPolicy="no-referrer"
-                  className="w-5 h-5 rounded-lg object-cover border"
-                  style={{ borderColor: sp.accentHex }}
-                />
-                <span className="text-[10px] font-bold text-slate-700">{sp.name}</span>
-              </div>
-            ))}
+        {!isFullscreen && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-pink-100">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-black text-pink-600 mr-0.5">本關出戰精靈：</span>
+              {activeSpiritsPreview.map((sp) => (
+                <div
+                  key={sp.spiritId}
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xl bg-white border border-pink-200 shadow-2xs"
+                >
+                  <img
+                    src={sp.src}
+                    alt={sp.name}
+                    referrerPolicy="no-referrer"
+                    className="w-5 h-5 rounded-lg object-cover border"
+                    style={{ borderColor: sp.accentHex }}
+                  />
+                  <span className="text-[10px] font-bold text-slate-700">{sp.name}</span>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Boosters & Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               disabled={hintCharges <= 0 || isLockedAnimating || isGameOver || isPaused}
               onClick={handleUseHint}
-              className="px-3 py-1.5 text-xs font-black rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 flex items-center gap-1.5 cursor-pointer disabled:opacity-45 transition-all active:scale-95"
+              className={`${
+                isFullscreen ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
+              } font-black rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 flex items-center gap-1 cursor-pointer disabled:opacity-45 transition-all active:scale-95`}
             >
               <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
               <span>提示 ({hintCharges})</span>
@@ -2415,34 +2526,38 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
               type="button"
               disabled={shuffleCharges <= 0 || isLockedAnimating || isGameOver || isPaused}
               onClick={handleUseShuffle}
-              className="px-3 py-1.5 text-xs font-black rounded-xl border border-violet-300 bg-violet-50 hover:bg-violet-100 text-violet-800 flex items-center gap-1.5 cursor-pointer disabled:opacity-45 transition-all active:scale-95"
+              className={`${
+                isFullscreen ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
+              } font-black rounded-xl border border-violet-300 bg-violet-50 hover:bg-violet-100 text-violet-800 flex items-center gap-1 cursor-pointer disabled:opacity-45 transition-all active:scale-95`}
             >
               <Shuffle className="w-3.5 h-3.5 text-violet-500" />
               <span>洗牌 ({shuffleCharges})</span>
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                const muted = soundFx.toggleMute();
-                setIsMuted(muted);
-                if (!muted) {
-                  soundFx.unlockAudio();
-                  soundFx.playClick();
-                }
-              }}
-              className={`px-3 py-1.5 text-xs font-black rounded-xl border flex items-center gap-1 cursor-pointer transition-all ${
-                isMuted
-                  ? 'border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
-                  : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-              }`}
-              title={isMuted ? '開啟遊戲音效' : '靜音遊戲音效'}
-            >
-              {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-              <span>{isMuted ? '音效關' : '音效開'}</span>
-            </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {!isFullscreen && (
+              <button
+                type="button"
+                onClick={() => {
+                  const muted = soundFx.toggleMute();
+                  setIsMuted(muted);
+                  if (!muted) {
+                    soundFx.unlockAudio();
+                    soundFx.playClick();
+                  }
+                }}
+                className={`px-3 py-1.5 text-xs font-black rounded-xl border flex items-center gap-1 cursor-pointer transition-all ${
+                  isMuted
+                    ? 'border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                }`}
+                title={isMuted ? '開啟遊戲音效' : '靜音遊戲音效'}
+              >
+                {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                <span>{isMuted ? '音效關' : '音效開'}</span>
+              </button>
+            )}
 
             {hasStarted && !isGameOver && (
               <button
@@ -2451,7 +2566,9 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
                   soundFx.playClick();
                   setIsPaused((p) => !p);
                 }}
-                className="px-3 py-1.5 text-xs font-black rounded-xl border border-pink-200 bg-pink-50 hover:bg-pink-100 text-pink-700 flex items-center gap-1 cursor-pointer"
+                className={`${
+                  isFullscreen ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
+                } font-black rounded-xl border border-pink-200 bg-pink-50 hover:bg-pink-100 text-pink-700 flex items-center gap-1 cursor-pointer`}
               >
                 {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
                 <span>{isPaused ? '繼續' : '暫停'}</span>
@@ -2464,31 +2581,44 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
                 soundFx.playClick();
                 startNewGame(modeId, modeId === 'level' ? playingLevel : undefined);
               }}
-              className="px-3 py-1.5 text-xs font-black rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 flex items-center gap-1 cursor-pointer"
+              className={`${
+                isFullscreen ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
+              } font-black rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 flex items-center gap-1 cursor-pointer`}
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>重新開局</span>
+              <span>{isFullscreen ? '重玩' : '重新開局'}</span>
             </button>
           </div>
         </div>
 
         {/* Status / Shuffle Banner */}
-        <div className="min-h-[24px] flex items-center justify-center">
+        <div className={`${isFullscreen ? 'min-h-[18px]' : 'min-h-[24px]'} flex items-center justify-center`}>
           {statusNotice ? (
-            <span className="px-3.5 py-0.5 rounded-xl bg-gradient-to-r from-pink-500 to-amber-500 text-white text-xs font-black shadow-xs">
+            <span className="px-3 py-0.5 rounded-xl bg-gradient-to-r from-pink-500 to-amber-500 text-white text-[11px] font-black shadow-xs">
               {statusNotice}
             </span>
           ) : (
-            <span className="text-[11px] font-bold text-slate-400">
-              手指直接輕掃交換精靈，或點擊兩隻相鄰精靈 · 60fps 順滑落下連消！
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 text-center">
+              {isFullscreen
+                ? '上下左右滑動精靈即可交換 · 全螢幕觸控已鎖定'
+                : '手指直接輕掃交換精靈，或點擊兩隻相鄰精靈 · 60fps 順滑落下連消！'}
             </span>
           )}
         </div>
 
         {/* 8x8 Glossy Candy Crush Frosted Tray + Retina Canvas */}
-        <div className="relative max-w-[468px] mx-auto select-none touch-none">
-          <div className="p-2.5 sm:p-3 rounded-[28px] bg-gradient-to-b from-pink-400 via-rose-400 to-pink-500 border-2 border-pink-300 shadow-[0_12px_30px_-8px_rgba(236,72,153,0.48),inset_0_2px_4px_rgba(255,255,255,0.65)]">
-            <div className="rounded-[20px] bg-pink-950/15 p-0.5 shadow-inner overflow-hidden">
+        <div
+          data-lock-touch="true"
+          className={`relative mx-auto select-none touch-none ${
+            isFullscreen ? 'max-w-[min(92vw,440px,calc(100dvh-245px))]' : 'max-w-[468px]'
+          }`}
+        >
+          <div
+            ref={trayRef}
+            data-lock-touch="true"
+            className="p-2 sm:p-3 rounded-[28px] bg-gradient-to-b from-pink-400 via-rose-400 to-pink-500 border-2 border-pink-300 shadow-[0_12px_30px_-8px_rgba(236,72,153,0.48),inset_0_2px_4px_rgba(255,255,255,0.65)] touch-none"
+          >
+            <div className="rounded-[20px] bg-pink-950/15 p-0.5 shadow-inner overflow-hidden touch-none">
               <canvas
                 ref={canvasRef}
                 onPointerDown={handleCanvasPointerDown}
@@ -2705,20 +2835,22 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
         </div>
 
         {/* Visual Special Candy Legend with Live Cutout Previews */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px] font-bold text-slate-600">
-          <div className="bg-pink-50/75 border border-pink-200 rounded-2xl px-3 py-2 flex items-center gap-2.5">
-            <CandyLegendIcon kind="striped" className="w-8 h-8" />
-            <span>4 連消 → 條紋精靈（消整行／整列）</span>
+        {!isFullscreen && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px] font-bold text-slate-600">
+            <div className="bg-pink-50/75 border border-pink-200 rounded-2xl px-3 py-2 flex items-center gap-2.5">
+              <CandyLegendIcon kind="striped" className="w-8 h-8" />
+              <span>4 連消 → 條紋精靈（消整行／整列）</span>
+            </div>
+            <div className="bg-amber-50/75 border border-amber-200 rounded-2xl px-3 py-2 flex items-center gap-2.5">
+              <CandyLegendIcon kind="wrapped" className="w-8 h-8" />
+              <span>T / L 型交錯 → 包裝精靈（3×3 爆破）</span>
+            </div>
+            <div className="bg-violet-50/75 border border-violet-200 rounded-2xl px-3 py-2 flex items-center gap-2.5">
+              <CandyLegendIcon kind="colorBomb" className="w-8 h-8" />
+              <span>5 連消 → 彩虹星願球（清全場同色）</span>
+            </div>
           </div>
-          <div className="bg-amber-50/75 border border-amber-200 rounded-2xl px-3 py-2 flex items-center gap-2.5">
-            <CandyLegendIcon kind="wrapped" className="w-8 h-8" />
-            <span>T / L 型交錯 → 包裝精靈（3×3 爆破）</span>
-          </div>
-          <div className="bg-violet-50/75 border border-violet-200 rounded-2xl px-3 py-2 flex items-center gap-2.5">
-            <CandyLegendIcon kind="colorBomb" className="w-8 h-8" />
-            <span>5 連消 → 彩虹星願球（清全場同色）</span>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

@@ -38,6 +38,7 @@ interface FloatingText {
 
 interface SpiritMergeGameProps {
   isActiveTab?: boolean;
+  isFullscreen?: boolean;
   onOpenMyRecords?: () => void;
 }
 
@@ -53,6 +54,7 @@ const RESTITUTION = 0.24;
 
 export const SpiritMergeGame: React.FC<SpiritMergeGameProps> = ({
   isActiveTab = true,
+  isFullscreen = false,
   onOpenMyRecords,
 }) => {
   const { getCloudHighScore, getPublicStageBest, saveGameScore } = useFirebase();
@@ -118,14 +120,16 @@ export const SpiritMergeGame: React.FC<SpiritMergeGameProps> = ({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const blockTouchScroll = (e: TouchEvent) => {
+    const blockTouchGesture = (e: TouchEvent) => {
       if (e.touches.length <= 1 && e.cancelable) {
         e.preventDefault();
       }
     };
-    canvas.addEventListener('touchmove', blockTouchScroll, { passive: false });
+    canvas.addEventListener('touchstart', blockTouchGesture, { passive: false });
+    canvas.addEventListener('touchmove', blockTouchGesture, { passive: false });
     return () => {
-      canvas.removeEventListener('touchmove', blockTouchScroll);
+      canvas.removeEventListener('touchstart', blockTouchGesture);
+      canvas.removeEventListener('touchmove', blockTouchGesture);
     };
   }, []);
 
@@ -583,16 +587,18 @@ export const SpiritMergeGame: React.FC<SpiritMergeGameProps> = ({
   const nextSpec = MERGE_EVOLUTION_CHAIN[nextTier];
 
   return (
-    <div className="max-w-4xl mx-auto p-3 sm:p-6 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white/95 border border-pink-200 rounded-3xl p-4 shadow-sm">
+    <div className={isFullscreen ? 'max-w-4xl mx-auto px-2 sm:px-4 py-1.5 space-y-2' : 'max-w-4xl mx-auto p-3 sm:p-6 space-y-4'}>
+      <div className={`flex flex-wrap items-center justify-between gap-2 bg-white/95 border border-pink-200 rounded-3xl shadow-sm ${isFullscreen ? 'px-3 py-2' : 'p-4'}`}>
         <div>
-          <h2 className="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
-            <CandySticker symbol="🫧" className="w-6 h-6" />
+          <h2 className={`${isFullscreen ? 'text-sm sm:text-base' : 'text-lg sm:text-xl'} font-black text-slate-900 flex items-center gap-2`}>
+            <CandySticker symbol="🫧" className="w-5 h-5 sm:w-6 sm:h-6" />
             <span>糖果盲盒罐：合成大精靈</span>
           </h2>
-          <p className="text-xs font-bold text-slate-500 mt-0.5">
-            左右移動手指瞄準投放 · 相同精靈相撞即刻進化成大精靈！
-          </p>
+          {!isFullscreen && (
+            <p className="text-xs font-bold text-slate-500 mt-0.5">
+              左右移動手指瞄準投放 · 相同精靈相撞即刻進化成大精靈！
+            </p>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -657,13 +663,18 @@ export const SpiritMergeGame: React.FC<SpiritMergeGameProps> = ({
           )}
 
           {/* Jar Canvas */}
-          <div className="relative w-full max-w-[380px] rounded-3xl overflow-hidden border-2 border-pink-300 shadow-lg bg-white select-none touch-none">
+          <div
+            data-lock-touch="true"
+            className={`relative w-full rounded-3xl overflow-hidden border-2 border-pink-300 shadow-lg bg-white select-none touch-none ${
+              isFullscreen ? 'max-w-[min(360px,calc((100dvh-250px)*0.75))]' : 'max-w-[380px]'
+            }`}
+          >
             <canvas
               ref={canvasRef}
               onPointerMove={handlePointerMove}
               onPointerDown={handlePointerMove}
               onPointerUp={(e) => dropBall(e.clientX)}
-              className="w-full h-auto block cursor-crosshair aspect-[3/4]"
+              className="w-full h-auto block cursor-crosshair aspect-[3/4] touch-none"
             />
 
             {isPaused && !isGameOver && (
