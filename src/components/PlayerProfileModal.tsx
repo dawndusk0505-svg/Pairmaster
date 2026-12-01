@@ -7,6 +7,8 @@ import {
 } from '../contexts/FirebaseContext';
 import { MBTI_TYPES, MBTI_TYPE_INFO } from '../data/socialAndFortune';
 import { soundFx } from '../utils/audio';
+import { copyTextToClipboard } from '../utils/clipboard';
+import { CandySticker } from './CandyStickers';
 
 interface PlayerProfileModalProps {
   isOpen: boolean;
@@ -28,6 +30,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({ isOpen, 
   const [selectedMbti, setSelectedMbti] = useState(favoriteMbti);
   const [isSaving, setIsSaving] = useState(false);
   const [copiedUid, setCopiedUid] = useState(false);
+  const [photoError, setPhotoError] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
@@ -35,6 +38,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({ isOpen, 
       setDisplayName(gameDisplayName);
       setSelectedSpiritId(avatarSpiritId);
       setSelectedMbti(favoriteMbti);
+      setPhotoError(false);
       setFeedback(null);
     }
   }, [isOpen, gameDisplayName, avatarSpiritId, favoriteMbti]);
@@ -56,7 +60,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({ isOpen, 
         favoriteMbti: selectedMbti || undefined,
       });
       soundFx.playVictory();
-      setFeedback({ type: 'ok', text: '已儲存個人檔案並同步至全服榮譽榜！' });
+      setFeedback({ type: 'ok', text: '已儲存個人檔案並同步至榮譽榜！' });
       setTimeout(() => {
         onClose();
       }, 900);
@@ -68,13 +72,11 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({ isOpen, 
   };
 
   const handleCopyUid = async () => {
-    try {
-      await navigator.clipboard.writeText(user.uid);
+    const ok = await copyTextToClipboard(user.uid);
+    if (ok) {
       soundFx.playClick();
       setCopiedUid(true);
       setTimeout(() => setCopiedUid(false), 2000);
-    } catch {
-      // ignore clipboard errors
     }
   };
 
@@ -139,11 +141,12 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({ isOpen, 
                   alt={currentSpirit.name}
                   className="w-12 h-12 rounded-2xl object-cover border-2 border-pink-300 shadow-sm shrink-0"
                 />
-              ) : user.photoURL ? (
+              ) : user.photoURL && !photoError ? (
                 <img
                   src={user.photoURL}
                   alt={displayName}
                   referrerPolicy="no-referrer"
+                  onError={() => setPhotoError(true)}
                   className="w-12 h-12 rounded-2xl object-cover border-2 border-pink-300 shadow-sm shrink-0"
                 />
               ) : (
@@ -189,7 +192,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({ isOpen, 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <label className="text-xs font-black text-slate-700">
-                遊戲與全服榜顯示暱稱
+                遊戲與排行榜顯示暱稱
               </label>
               <button
                 type="button"
@@ -208,7 +211,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({ isOpen, 
               maxLength={40}
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="輸入你想喺全服榜顯示嘅暱稱..."
+              placeholder="輸入你想喺排行榜顯示嘅暱稱..."
               className="w-full px-3.5 py-2.5 text-sm font-bold text-slate-800 bg-pink-50/40 border border-pink-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-400"
             />
           </div>
@@ -261,7 +264,9 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({ isOpen, 
                         className="w-10 h-10 rounded-xl object-cover border border-pink-200"
                       />
                     ) : (
-                      <span className="text-2xl">{spirit.symbol}</span>
+                      <span className="w-10 h-10 flex items-center justify-center">
+                        <CandySticker symbol={spirit.symbol} className="w-8 h-8" />
+                      </span>
                     )}
                     <span className="text-[11px] font-black truncate w-full">{spirit.name}</span>
                   </button>

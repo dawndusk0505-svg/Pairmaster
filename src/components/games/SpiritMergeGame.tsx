@@ -14,6 +14,7 @@ import { MERGE_EVOLUTION_CHAIN } from '../../data/spiritPairings';
 import { soundFx } from '../../utils/audio';
 import { useFirebase } from '../../contexts/FirebaseContext';
 import { useKingdomProgress } from '../../hooks/useKingdomProgress';
+import { CandySticker } from '../CandyStickers';
 
 interface SpiritBall {
   id: number;
@@ -337,7 +338,7 @@ export const SpiritMergeGame: React.FC<SpiritMergeGameProps> = ({
                   id: nextIdRef.current++,
                   x: mx,
                   y: my - 10,
-                  text: `+${spec.points} ${spec.item.symbol}`,
+                  text: `+${spec.points} ${spec.item.name}`,
                   createdAt: now,
                 });
 
@@ -487,10 +488,23 @@ export const SpiritMergeGame: React.FC<SpiritMergeGameProps> = ({
           ctx.drawImage(img, x - drawR + 2, y - drawR + 2, (drawR - 2) * 2, (drawR - 2) * 2);
           ctx.restore();
         } else {
-          ctx.font = `${Math.round(drawR * 1.1)}px sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(cfg.item.symbol, x, y + 1);
+          // Custom kawaii candy spirit orb drawing when portrait image is still loading
+          ctx.fillStyle = '#fb7185';
+          ctx.beginPath();
+          ctx.arc(x - drawR * 0.28, y + drawR * 0.08, Math.max(1.5, drawR * 0.14), 0, Math.PI * 2);
+          ctx.arc(x + drawR * 0.28, y + drawR * 0.08, Math.max(1.5, drawR * 0.14), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#334155';
+          ctx.beginPath();
+          ctx.arc(x - drawR * 0.2, y - drawR * 0.06, Math.max(1.5, drawR * 0.09), 0, Math.PI * 2);
+          ctx.arc(x + drawR * 0.2, y - drawR * 0.06, Math.max(1.5, drawR * 0.09), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = Math.max(1.4, drawR * 0.07);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(x, y + drawR * 0.05, Math.max(2, drawR * 0.14), 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.stroke();
         }
 
         // Specular highlight arc
@@ -559,7 +573,8 @@ export const SpiritMergeGame: React.FC<SpiritMergeGameProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white/95 border border-pink-200 rounded-3xl p-4 shadow-sm">
         <div>
           <h2 className="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
-            <span>🫧 糖果盲盒罐：合成大精靈</span>
+            <CandySticker symbol="🫧" className="w-6 h-6" />
+            <span>糖果盲盒罐：合成大精靈</span>
           </h2>
           <p className="text-xs font-bold text-slate-500 mt-0.5">
             左右移動手指瞄準投放 · 相同精靈相撞即刻進化成大精靈！
@@ -615,14 +630,15 @@ export const SpiritMergeGame: React.FC<SpiritMergeGameProps> = ({
                   className="w-8 h-8 rounded-full object-cover border-2 border-pink-300"
                 />
               ) : (
-                <span className="text-xl">{nextSpec.item.symbol}</span>
+                <CandySticker symbol={nextSpec.item.symbol} className="w-7 h-7" />
               )}
             </div>
           </div>
 
           {dangerRatio > 0.25 && !isGameOver && (
-            <div className="w-full max-w-[380px] bg-rose-50 border border-rose-300 rounded-xl px-3 py-1.5 text-xs font-black text-rose-600 text-center animate-pulse">
-              ⚠️ 糖果快滿瀉出盲盒罐了！快合成騰出空間！
+            <div className="w-full max-w-[380px] bg-rose-50 border border-rose-300 rounded-xl px-3 py-1.5 text-xs font-black text-rose-600 flex items-center justify-center gap-1.5 animate-pulse">
+              <CandySticker symbol="⚠️" className="w-4 h-4" />
+              <span>糖果快滿瀉出盲盒罐了！快合成騰出空間！</span>
             </div>
           )}
 
@@ -651,7 +667,7 @@ export const SpiritMergeGame: React.FC<SpiritMergeGameProps> = ({
 
             {isGameOver && (
               <div className="absolute inset-0 bg-white/92 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center space-y-3 animate-in fade-in">
-                <span className="text-4xl">🍬</span>
+                <CandySticker symbol="🍬" className="w-11 h-11" />
                 <h3 className="text-xl font-black text-slate-900">糖果罐滿瀉結算！</h3>
                 <p className="text-3xl font-black font-mono text-pink-600">{score} 分</p>
                 <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
@@ -665,7 +681,7 @@ export const SpiritMergeGame: React.FC<SpiritMergeGameProps> = ({
                 {syncStatus && (
                   <p className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
                     <Cloud className="w-3.5 h-3.5 text-pink-500" />
-                    {syncStatus === 'cloud' ? '已同步至雲端全服榜' : '已保存本機與排行紀錄'}
+                    {syncStatus === 'cloud' ? '已同步至雲端排行榜' : '已保存本機與排行紀錄'}
                   </p>
                 )}
                 <div className="flex items-center gap-2 pt-2">
@@ -720,7 +736,7 @@ export const SpiritMergeGame: React.FC<SpiritMergeGameProps> = ({
               <div className="flex items-center gap-2 min-w-0">
                 <Trophy className="w-5 h-5 text-amber-500 shrink-0" />
                 <div className="min-w-0">
-                  <span className="text-[10px] font-black text-amber-700 block">全服合成罐冠軍</span>
+                  <span className="text-[10px] font-black text-amber-700 block">合成罐冠軍</span>
                   <span className="text-xs font-black text-slate-800 truncate block">
                     {publicBest.displayName}
                   </span>
@@ -732,7 +748,10 @@ export const SpiritMergeGame: React.FC<SpiritMergeGameProps> = ({
 
           <div className="bg-white/95 border border-pink-200 rounded-3xl p-4 space-y-3 shadow-sm">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-slate-800">🌟 10 階精靈進化合成表</h3>
+              <h3 className="text-sm font-black text-slate-800 inline-flex items-center gap-1.5">
+                <CandySticker symbol="🌟" className="w-4 h-4" />
+                <span>10 階精靈進化合成表</span>
+              </h3>
               <span className="text-[11px] font-bold text-pink-600">合成第 6 階以上送閃卡圖鑑！</span>
             </div>
             <div className="grid grid-cols-2 gap-2">

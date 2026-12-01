@@ -20,6 +20,7 @@ import {
 } from '../contexts/FirebaseContext';
 import { soundFx } from '../utils/audio';
 import { compressNoticePhoto } from '../utils/imageCompress';
+import { CandySticker, CandyText } from './CandyStickers';
 
 interface NoticeSubmissionModalProps {
   isOpen: boolean;
@@ -180,7 +181,7 @@ export const NoticeSubmissionModal: React.FC<NoticeSubmissionModalProps> = ({
             <div>
               <h2 className="text-lg font-black text-slate-900">預約置頂生日欄／表白板</h2>
               <p className="text-xs font-bold text-pink-600">
-                揀選日子・即時查名額・字數不限・版主確認即登全服置頂
+                揀選日子・即時查名額・字數不限・版主確認即登首頁置頂
               </p>
             </div>
           </div>
@@ -215,7 +216,8 @@ export const NoticeSubmissionModal: React.FC<NoticeSubmissionModalProps> = ({
               }`}
             >
               <Cake className="w-4 h-4" />
-              <span>🎂 預約生日祝福欄</span>
+              <CandySticker symbol="🎂" className="w-4 h-4" />
+              <span>預約生日祝福欄</span>
             </button>
 
             <button
@@ -231,7 +233,8 @@ export const NoticeSubmissionModal: React.FC<NoticeSubmissionModalProps> = ({
               }`}
             >
               <HeartHandshake className="w-4 h-4" />
-              <span>💌 預約表白告示板</span>
+              <CandySticker symbol="💌" className="w-4 h-4" />
+              <span>預約表白告示板</span>
             </button>
           </div>
 
@@ -348,7 +351,7 @@ export const NoticeSubmissionModal: React.FC<NoticeSubmissionModalProps> = ({
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <div className="space-y-2 flex-1">
-                <p>{feedback.text}</p>
+                <p><CandyText text={feedback.text} /></p>
                 {needGoogleSignIn && !isVerifiedGoogleUser && (
                   <button
                     type="button"
@@ -371,8 +374,9 @@ export const NoticeSubmissionModal: React.FC<NoticeSubmissionModalProps> = ({
           <form onSubmit={handleSubmit} className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-black text-slate-700 mb-1">
-                  {noticeType === 'birthday' ? '🎂 壽星稱呼（給邊個睇？）' : '💘 心儀對象稱呼'}
+                <label className="flex items-center gap-1 text-xs font-black text-slate-700 mb-1">
+                  <CandySticker symbol={noticeType === 'birthday' ? '🎂' : '💘'} className="w-4 h-4" />
+                  <span>{noticeType === 'birthday' ? '壽星稱呼（給邊個睇？）' : '心儀對象稱呼'}</span>
                 </label>
                 <input
                   type="text"
@@ -386,8 +390,9 @@ export const NoticeSubmissionModal: React.FC<NoticeSubmissionModalProps> = ({
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-black text-slate-700">
-                    {noticeType === 'birthday' ? '🎁 你的署名' : '✨ 告白署名'}
+                  <label className="text-xs font-black text-slate-700 flex items-center gap-1">
+                    <CandySticker symbol={noticeType === 'birthday' ? '🎁' : '✨'} className="w-4 h-4" />
+                    <span>{noticeType === 'birthday' ? '你的署名' : '告白署名'}</span>
                   </label>
                   <button
                     type="button"
@@ -413,10 +418,13 @@ export const NoticeSubmissionModal: React.FC<NoticeSubmissionModalProps> = ({
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-black text-slate-700">
-                  {noticeType === 'birthday'
-                    ? '✍️ 想送出嘅生日祝福（字數不限）'
-                    : '✍️ 想講嘅表白內容（字數不限）'}
+                <label className="text-xs font-black text-slate-700 flex items-center gap-1">
+                  <CandySticker symbol="✍️" className="w-4 h-4" />
+                  <span>
+                    {noticeType === 'birthday'
+                      ? '想送出嘅生日祝福（字數不限）'
+                      : '想講嘅表白內容（字數不限）'}
+                  </span>
                 </label>
                 <span className="text-[11px] font-mono font-bold text-pink-600">
                   已寫 {message.length} 字 · 字數不限
@@ -466,7 +474,10 @@ export const NoticeSubmissionModal: React.FC<NoticeSubmissionModalProps> = ({
                     className="w-20 h-20 rounded-xl object-cover border-2 border-pink-200 shrink-0 shadow-xs"
                   />
                   <div className="text-[11px] text-slate-600 font-bold space-y-1">
-                    <p className="text-emerald-700 font-black">✅ 已選取並自動優化相片大小！</p>
+                    <p className="text-emerald-700 font-black flex items-center gap-1">
+                      <CandySticker symbol="✅" className="w-3.5 h-3.5" />
+                      <span>已選取並自動優化相片大小！</span>
+                    </p>
                     <p>批核發佈後，張相會以「主角相框」置頂顯示喺祝福／表白卡上面，大家一齊慶祝更開心！</p>
                   </div>
                 </div>
@@ -490,8 +501,9 @@ export const NoticeSubmissionModal: React.FC<NoticeSubmissionModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-black text-slate-700 mb-1">
-                💬 聯絡備註（選填 · 例如你的 IG／Threads 名稱，只有版主睇到）
+              <label className="flex items-center gap-1 text-xs font-black text-slate-700 mb-1">
+                <CandySticker symbol="💬" className="w-4 h-4" />
+                <span>聯絡備註（選填 · 例如你的 IG／Threads 名稱，只有版主睇到）</span>
               </label>
               <input
                 type="text"
@@ -534,12 +546,15 @@ export const NoticeSubmissionModal: React.FC<NoticeSubmissionModalProps> = ({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 font-black text-slate-800">
-                        <span>{req.type === 'birthday' ? '🎂 生日' : '💌 表白'}</span>
+                        <span className="inline-flex items-center gap-1">
+                          <CandySticker symbol={req.type === 'birthday' ? '🎂' : '💌'} className="w-4 h-4" />
+                          <span>{req.type === 'birthday' ? '生日' : '表白'}</span>
+                        </span>
                         <span className="font-mono text-pink-700">{req.targetDate}</span>
                         <span>· 給「{req.recipientName}」</span>
                       </div>
                       <span
-                        className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${
+                        className={`px-2 py-0.5 rounded-lg text-[10px] font-black inline-flex items-center gap-1 ${
                           req.status === 'approved'
                             ? 'bg-emerald-500 text-white'
                             : req.status === 'rejected'
@@ -547,11 +562,19 @@ export const NoticeSubmissionModal: React.FC<NoticeSubmissionModalProps> = ({
                             : 'bg-amber-400 text-slate-900'
                         }`}
                       >
-                        {req.status === 'approved'
-                          ? '✅ 已允許並安排發佈'
-                          : req.status === 'rejected'
-                          ? '名額已由其他人搶先／未採用'
-                          : '⏳ 等待版主審核通知中'}
+                        {req.status === 'approved' ? (
+                          <>
+                            <CandySticker symbol="✅" className="w-3 h-3" />
+                            <span>已允許並安排發佈</span>
+                          </>
+                        ) : req.status === 'rejected' ? (
+                          <span>名額已由其他人搶先／未採用</span>
+                        ) : (
+                          <>
+                            <CandySticker symbol="⏳" className="w-3 h-3" />
+                            <span>等待版主審核通知中</span>
+                          </>
+                        )}
                       </span>
                     </div>
                     <div className="flex items-start gap-2.5">
@@ -563,7 +586,7 @@ export const NoticeSubmissionModal: React.FC<NoticeSubmissionModalProps> = ({
                         />
                       )}
                       <p className="text-slate-600 font-medium line-clamp-2 whitespace-pre-wrap flex-1">
-                        {req.message}
+                        <CandyText text={req.message} />
                       </p>
                     </div>
                     <p className="text-[10px] text-slate-400 font-mono">

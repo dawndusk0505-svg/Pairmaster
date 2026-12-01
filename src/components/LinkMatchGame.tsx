@@ -23,6 +23,7 @@ import { useFirebase } from '../contexts/FirebaseContext';
 import { usePreloadedThemeImages } from '../utils/imagePreload';
 import { seededShuffle } from '../utils/seededRandom';
 import { useKingdomProgress } from '../hooks/useKingdomProgress';
+import { CandySticker } from './CandyStickers';
 
 interface LinkDifficulty {
   id: 'relaxed' | 'standard' | 'master';
@@ -524,8 +525,8 @@ export const LinkMatchGame: React.FC<LinkMatchGameProps> = ({
         <div className="space-y-3 border-b border-pink-100 pb-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
-              <span className="w-10 h-10 rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center text-xl shadow-xs shrink-0">
-                🔗
+              <span className="w-10 h-10 rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center shadow-xs shrink-0">
+                <CandySticker symbol="🔗" className="w-6 h-6" />
               </span>
               <div>
                 <h2 className="text-base font-black text-slate-900">連連看 · 連線消除</h2>
@@ -548,8 +549,19 @@ export const LinkMatchGame: React.FC<LinkMatchGameProps> = ({
               }`}
             >
               <CalendarDays className="w-3.5 h-3.5" />
-              <span>
-                {isDailyMode ? `🌟 今日每日挑戰 (${todayHkDate})` : '切換「今日每日挑戰 🌟」'}
+              <span className="inline-flex items-center gap-1">
+                {isDailyMode ? (
+                  <>
+                    <CandySticker symbol="🌟" className="w-4 h-4" />
+                    <span>今日每日挑戰 ({todayHkDate})</span>
+                  </>
+                ) : (
+                  <>
+                    <span>切換「今日每日挑戰</span>
+                    <CandySticker symbol="🌟" className="w-4 h-4" />
+                    <span>」</span>
+                  </>
+                )}
               </span>
             </button>
           </div>
@@ -571,7 +583,7 @@ export const LinkMatchGame: React.FC<LinkMatchGameProps> = ({
                         : 'text-slate-600 hover:text-pink-600'
                     }`}
                   >
-                    <span>{theme.icon}</span>
+                    <CandySticker symbol={theme.icon} className="w-4 h-4" />
                     <span>{theme.name}</span>
                   </button>
                 ))}
@@ -655,7 +667,7 @@ export const LinkMatchGame: React.FC<LinkMatchGameProps> = ({
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold text-slate-700">
             <div className="flex items-center gap-1.5">
               <Trophy className="w-4 h-4 text-amber-500 shrink-0" />
-              <span>{isDailyMode ? '今日全服第一：' : '全服本關最高：'}</span>
+              <span>{isDailyMode ? '今日榜首：' : '本關最高：'}</span>
               <span className="font-mono font-black text-amber-600 text-sm tabular-nums">
                 {publicStageBest ? `${publicStageBest.highScore} 分` : '尚無人上榜'}
               </span>
@@ -728,7 +740,10 @@ export const LinkMatchGame: React.FC<LinkMatchGameProps> = ({
 
           <div className="flex flex-wrap items-center gap-2">
             {!isGameActive && !isVictory && (
-              <span className="text-[11px] text-pink-500 font-bold">點擊任意方塊開始計時 ✨</span>
+              <span className="text-[11px] text-pink-500 font-bold inline-flex items-center gap-1">
+                <span>點擊任意方塊開始計時</span>
+                <CandySticker symbol="✨" className="w-3.5 h-3.5" />
+              </span>
             )}
             {isGameActive && !isVictory && (
               <button
@@ -791,9 +806,9 @@ export const LinkMatchGame: React.FC<LinkMatchGameProps> = ({
                 <span
                   key={fx.id}
                   style={{ left: `${fx.xPct}%`, top: `${fx.yPct}%` }}
-                  className={`absolute select-none text-lg sm:text-2xl drop-shadow-sm ${fx.animClass}`}
+                  className={`absolute select-none ${fx.animClass}`}
                 >
-                  {fx.emoji}
+                  <CandySticker symbol={fx.emoji} className="w-7 h-7 sm:w-8 sm:h-8" />
                 </span>
               ))}
             </div>
@@ -871,11 +886,12 @@ export const LinkMatchGame: React.FC<LinkMatchGameProps> = ({
                         <div className="relative w-full flex-1 min-h-0 rounded-md sm:rounded-xl overflow-hidden bg-pink-50 flex items-center justify-center">
                           <span
                             aria-hidden="true"
-                            className={`absolute inset-0 flex items-center justify-center ${
-                              isMasterGrid ? 'text-sm sm:text-xl' : 'text-lg sm:text-2xl'
-                            } select-none opacity-80`}
+                            className="absolute inset-0 flex items-center justify-center select-none opacity-85"
                           >
-                            {meta.symbol}
+                            <CandySticker
+                              symbol={meta.symbol}
+                              className={isMasterGrid ? 'w-5 h-5 sm:w-7 sm:h-7' : 'w-7 h-7 sm:w-9 sm:h-9'}
+                            />
                           </span>
                           <img
                             src={meta.imageUrl}
@@ -898,13 +914,14 @@ export const LinkMatchGame: React.FC<LinkMatchGameProps> = ({
                       </>
                     ) : (
                       <>
-                        <span
-                          className={`${
-                            isMasterGrid ? 'text-base sm:text-2xl' : 'text-xl sm:text-2xl md:text-3xl'
-                          } filter drop-shadow-xs`}
-                        >
-                          {meta?.symbol}
-                        </span>
+                        <CandySticker
+                          symbol={meta?.symbol || '🍬'}
+                          className={
+                            isMasterGrid
+                              ? 'w-5 h-5 sm:w-7 sm:h-7'
+                              : 'w-7 h-7 sm:w-9 sm:h-9'
+                          }
+                        />
                         <span
                           className={`${
                             isMasterGrid ? 'hidden sm:block text-[8px]' : 'text-[9px] sm:text-[10px]'
@@ -972,30 +989,31 @@ export const LinkMatchGame: React.FC<LinkMatchGameProps> = ({
       {isVictory && (
         <div className="fixed inset-0 z-50 bg-pink-950/40 backdrop-blur-md flex items-center justify-center p-4">
           <div className="bg-white border-2 border-pink-300 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center space-y-5 animate-in fade-in zoom-in-95 duration-200">
-            <div className="w-16 h-16 mx-auto rounded-3xl bg-pink-100 border border-pink-300 flex items-center justify-center text-3xl shadow-sm">
-              🎀
+            <div className="w-16 h-16 mx-auto rounded-3xl bg-pink-100 border border-pink-300 flex items-center justify-center shadow-sm">
+              <CandySticker symbol="🎀" className="w-10 h-10" />
             </div>
 
             <div className="space-y-1">
-              <h2 className="text-2xl font-black text-pink-600 tracking-tight">
-                {isDailyMode ? '今日連連看挑戰通關！🎉' : '連連看大圓滿通關！🎉'}
+              <h2 className="text-2xl font-black text-pink-600 tracking-tight inline-flex items-center justify-center gap-1.5">
+                <span>{isDailyMode ? '今日連連看挑戰通關！' : '連連看大圓滿通關！'}</span>
+                <CandySticker symbol="🎉" className="w-6 h-6" />
               </h2>
               <p className="text-sm text-slate-600 font-medium">
                 {isDailyMode
-                  ? `已完成 ${todayHkDate} 全服同盤連連看！`
+                  ? `已完成 ${todayHkDate} 每日同盤連連看！`
                   : '眼明手快，全部小方塊都消除光光啦～'}
               </p>
             </div>
 
-            <div className="flex items-center justify-center gap-2 text-3xl text-amber-400">
+            <div className="flex items-center justify-center gap-2">
               {[1, 2, 3].map((starIdx) => (
                 <span
                   key={starIdx}
-                  className={`transition-transform duration-300 ${
-                    starIdx <= getStars() ? 'scale-110 text-amber-400 drop-shadow-sm' : 'text-slate-200'
+                  className={`transition-transform duration-300 inline-flex ${
+                    starIdx <= getStars() ? 'scale-110' : 'opacity-25 grayscale'
                   }`}
                 >
-                  ★
+                  <CandySticker symbol="🌟" className="w-8 h-8" />
                 </span>
               ))}
             </div>
@@ -1028,12 +1046,17 @@ export const LinkMatchGame: React.FC<LinkMatchGameProps> = ({
             {syncStatus && (
               <p className="text-[11px] font-bold text-pink-600 flex items-center justify-center gap-1">
                 <Cloud className="w-3.5 h-3.5" />
-                <span>
-                  {syncStatus === 'cloud'
-                    ? '已同步儲存至個人雲端與榮譽榜 ✓'
-                    : syncStatus === 'anonymous'
-                    ? '已以「唔知邊個(unknown)」登上全服榮譽榜 ✨'
-                    : '已儲存至本機最高紀錄 ✓'}
+                <span className="inline-flex items-center gap-1">
+                  {syncStatus === 'cloud' ? (
+                    '已同步儲存至個人雲端與榮譽榜 ✓'
+                  ) : syncStatus === 'anonymous' ? (
+                    <>
+                      <span>已以「唔知邊個(unknown)」登上榮譽榜</span>
+                      <CandySticker symbol="✨" className="w-3.5 h-3.5" />
+                    </>
+                  ) : (
+                    '已儲存至本機最高紀錄 ✓'
+                  )}
                 </span>
               </p>
             )}
@@ -1044,9 +1067,10 @@ export const LinkMatchGame: React.FC<LinkMatchGameProps> = ({
                 soundFx.playClick();
                 initBoard();
               }}
-              className="w-full py-3 px-4 text-sm font-extrabold text-white bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 rounded-2xl transition-all shadow-md shadow-pink-200 cursor-pointer active:scale-95"
+              className="w-full py-3 px-4 text-sm font-extrabold text-white bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 rounded-2xl transition-all shadow-md shadow-pink-200 cursor-pointer active:scale-95 flex items-center justify-center gap-1.5"
             >
-              再挑戰一局 🌸
+              <span>再挑戰一局</span>
+              <CandySticker symbol="🌸" className="w-4 h-4" />
             </button>
           </div>
         </div>

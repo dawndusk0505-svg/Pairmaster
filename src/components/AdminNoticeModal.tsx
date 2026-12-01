@@ -37,6 +37,7 @@ import {
 import { soundFx } from '../utils/audio';
 import { compressNoticePhoto } from '../utils/imageCompress';
 import { GAME_MODE_LABELS, formatDifficultyLabel } from '../data/spiritPairings';
+import { CandySticker, CandyText } from './CandyStickers';
 
 export type AdminTab = 'requests' | 'scheduled' | 'birthday' | 'confession' | 'names' | 'visitors' | 'admins';
 
@@ -514,12 +515,11 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
 
   const handleCopySelfUid = async () => {
     if (!user?.uid) return;
-    try {
-      await navigator.clipboard.writeText(user.uid);
+    const { copyTextToClipboard } = await import('../utils/clipboard');
+    const ok = await copyTextToClipboard(user.uid);
+    if (ok) {
       setCopiedSelfUid(true);
       setTimeout(() => setCopiedSelfUid(false), 2000);
-    } catch {
-      // ignore
     }
   };
 
@@ -570,7 +570,7 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
       soundFx.playClick();
       setFeedback({
         type: 'ok',
-        text: '已從全服戰績榜永久刪除該項紀錄！',
+        text: '已從戰績榜永久刪除該項紀錄！',
       });
     } catch {
       setFeedback({ type: 'err', text: '刪除紀錄失敗，請稍後再試。' });
@@ -853,7 +853,10 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
                       {/* Date + Type Group Header */}
                       <div className="bg-pink-100/80 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-pink-200">
                         <div className="flex items-center gap-2 text-xs sm:text-sm font-black text-slate-900">
-                          <span>{group.type === 'birthday' ? '🎂 生日祝福欄' : '💌 表白告示板'}</span>
+                          <span className="inline-flex items-center gap-1">
+                            <CandySticker symbol={group.type === 'birthday' ? '🎂' : '💌'} className="w-4 h-4" />
+                            <span>{group.type === 'birthday' ? '生日祝福欄' : '表白告示板'}</span>
+                          </span>
                           <span className="font-mono text-pink-700 bg-white px-2 py-0.5 rounded-lg border border-pink-200">
                             {group.targetDate}
                           </span>
@@ -892,7 +895,8 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
                                   {idx === 0 ? (
                                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-gradient-to-r from-amber-400 to-orange-400 text-white text-[11px] font-black shadow-xs">
                                       <Award className="w-3 h-3" />
-                                      <span>🥇 第 1 位最早申請</span>
+                                      <CandySticker symbol="🥇" className="w-3.5 h-3.5" />
+                                      <span>第 1 位最早申請</span>
                                     </span>
                                   ) : (
                                     <span className="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-black">
@@ -919,8 +923,9 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
                                   </strong>
                                 </p>
                                 {req.contactNote && (
-                                  <p className="sm:col-span-2 font-bold text-slate-600">
-                                    💬 聯絡備註：<span className="text-slate-900">{req.contactNote}</span>
+                                  <p className="sm:col-span-2 font-bold text-slate-600 flex items-center gap-1 flex-wrap">
+                                    <CandySticker symbol="💬" className="w-3.5 h-3.5" />
+                                    <span>聯絡備註：<span className="text-slate-900">{req.contactNote}</span></span>
                                   </p>
                                 )}
                               </div>
@@ -933,13 +938,14 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
                                       alt={`${req.recipientName} 附帶相片`}
                                       className="w-24 h-24 rounded-xl object-cover border-2 border-amber-200 shadow-xs"
                                     />
-                                    <span className="block text-[10px] font-bold text-center text-amber-700 mt-0.5">
-                                      📷 附帶相片
+                                    <span className="flex items-center justify-center gap-1 text-[10px] font-bold text-amber-700 mt-0.5">
+                                      <CandySticker symbol="📷" className="w-3 h-3" />
+                                      <span>附帶相片</span>
                                     </span>
                                   </div>
                                 )}
                                 <p className="flex-1 w-full bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs sm:text-sm text-slate-800 font-medium whitespace-pre-wrap break-words leading-relaxed">
-                                  {req.message}
+                                  <CandyText text={req.message} />
                                 </p>
                               </div>
 
@@ -999,7 +1005,10 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 text-xs font-black text-slate-900">
-                        <span>{item.type === 'birthday' ? '🎂 生日' : '💌 表白'}</span>
+                        <span className="inline-flex items-center gap-1">
+                          <CandySticker symbol={item.type === 'birthday' ? '🎂' : '💌'} className="w-4 h-4" />
+                          <span>{item.type === 'birthday' ? '生日' : '表白'}</span>
+                        </span>
                         <span className="font-mono text-pink-700 bg-pink-50 px-2 py-0.5 rounded-lg border border-pink-200">
                           {item.targetDate}
                         </span>
@@ -1034,7 +1043,7 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
                         />
                       )}
                       <p className="flex-1 text-xs text-slate-600 bg-slate-50 rounded-xl p-2.5 whitespace-pre-wrap break-words">
-                        {item.message}
+                        <CandyText text={item.message} />
                       </p>
                     </div>
                   </div>
@@ -1050,10 +1059,13 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
               <div className="bg-pink-50/70 border border-pink-200 rounded-2xl p-3 space-y-2 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <p className="font-black text-slate-800">
-                      {activeTab === 'birthday'
-                        ? '🎂 生日祝福欄（每日精選 1 則）'
-                        : '💌 表白告示板（每日限定 1 則）'}
+                    <p className="font-black text-slate-800 flex items-center gap-1.5">
+                      <CandySticker symbol={activeTab === 'birthday' ? '🎂' : '💌'} className="w-4 h-4" />
+                      <span>
+                        {activeTab === 'birthday'
+                          ? '生日祝福欄（每日精選 1 則）'
+                          : '表白告示板（每日限定 1 則）'}
+                      </span>
                     </p>
                     <p className="text-[11px] font-bold text-slate-500 mt-0.5">
                       {activeNotice
@@ -1091,9 +1103,10 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
                         );
                       }
                     }}
-                    className="flex-1 py-1.5 px-3 text-[11px] font-black text-pink-700 bg-white hover:bg-pink-100 border border-pink-200 rounded-xl transition-colors cursor-pointer"
+                    className="flex-1 py-1.5 px-3 text-[11px] font-black text-pink-700 bg-white hover:bg-pink-100 border border-pink-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1"
                   >
-                    ✨ 一鍵填入{activeTab === 'birthday' ? '「生日祝福」' : '「浪漫表白」'}示範例子
+                    <CandySticker symbol="✨" className="w-3.5 h-3.5" />
+                    <span>一鍵填入{activeTab === 'birthday' ? '「生日祝福」' : '「浪漫表白」'}示範例子</span>
                   </button>
 
                   {activeTab === 'birthday' && (
@@ -1132,10 +1145,13 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
               </div>
 
               <div>
-                <label className="block text-xs font-black text-slate-700 mb-1">
-                  {activeTab === 'birthday'
-                    ? '🎂 今日壽星係邊個？（致／對方稱呼）'
-                    : '💌 想同邊個表白？（對方稱呼）'}
+                <label className="flex items-center gap-1 text-xs font-black text-slate-700 mb-1">
+                  <CandySticker symbol={activeTab === 'birthday' ? '🎂' : '💌'} className="w-4 h-4" />
+                  <span>
+                    {activeTab === 'birthday'
+                      ? '今日壽星係邊個？（致／對方稱呼）'
+                      : '想同邊個表白？（對方稱呼）'}
+                  </span>
                 </label>
                 <input
                   type="text"
@@ -1151,10 +1167,13 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-black text-slate-700">
-                    {activeTab === 'birthday'
-                      ? '🎁 邊個送出祝福？（署名）'
-                      : '✨ 表白者署名（可填匿名）'}
+                  <label className="text-xs font-black text-slate-700 flex items-center gap-1">
+                    <CandySticker symbol={activeTab === 'birthday' ? '🎁' : '✨'} className="w-4 h-4" />
+                    <span>
+                      {activeTab === 'birthday'
+                        ? '邊個送出祝福？（署名）'
+                        : '表白者署名（可填匿名）'}
+                    </span>
                   </label>
                   <button
                     type="button"
@@ -1183,10 +1202,13 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-black text-slate-700">
-                    {activeTab === 'birthday'
-                      ? '✍️ 想同壽星講啲乜？（字數不限）'
-                      : '✍️ 表白心底話（字數不限）'}
+                  <label className="text-xs font-black text-slate-700 flex items-center gap-1">
+                    <CandySticker symbol="✍️" className="w-4 h-4" />
+                    <span>
+                      {activeTab === 'birthday'
+                        ? '想同壽星講啲乜？（字數不限）'
+                        : '表白心底話（字數不限）'}
+                    </span>
                   </label>
                   <span className="text-[11px] font-mono font-bold text-pink-600">
                     已寫 {message.length} 字 · 字數不限
@@ -1235,8 +1257,9 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
                       alt="預覽相片"
                       className="w-16 h-16 rounded-xl object-cover border-2 border-pink-200 shrink-0"
                     />
-                    <span className="text-[11px] font-bold text-emerald-700">
-                      ✅ 已附帶相片，發佈後會以「主角相框」一齊顯示喺置頂欄！
+                    <span className="text-[11px] font-bold text-emerald-700 inline-flex items-center gap-1">
+                      <CandySticker symbol="✅" className="w-3.5 h-3.5" />
+                      <span>已附帶相片，發佈後會以「主角相框」一齊顯示喺置頂欄！</span>
                     </span>
                   </div>
                 ) : (
@@ -1295,8 +1318,9 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
               <div className="bg-gradient-to-br from-pink-50/90 to-violet-50/70 border-2 border-pink-200 rounded-2xl p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-black text-slate-900">
-                      🐰 我的遊戲精靈角色稱呼
+                    <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
+                      <CandySticker symbol="🐰" className="w-4 h-4" />
+                      <span>我的遊戲精靈角色稱呼</span>
                     </h3>
                     <p className="text-[11px] font-bold text-slate-600">
                       目前遊戲內顯示名稱：<span className="text-pink-600 font-black">{gameDisplayName}</span>
@@ -1345,7 +1369,7 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
                               className="w-6 h-6 rounded-lg object-cover shrink-0 border border-pink-200"
                             />
                           ) : (
-                            <span className="text-sm shrink-0">{spirit.symbol}</span>
+                            <CandySticker symbol={spirit.symbol} className="w-5 h-5 shrink-0" />
                           )}
                           <span className="text-[11px] font-black truncate">{spirit.name}</span>
                         </button>
@@ -1385,8 +1409,9 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
               <div className="bg-white border-2 border-pink-200 rounded-2xl p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-black text-slate-900">
-                      🛠️ 全服戰績榜名稱管理（修改／刪除）
+                    <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
+                      <CandySticker symbol="🛠️" className="w-4 h-4" />
+                      <span>戰績榜名稱管理（修改／刪除）</span>
                     </h3>
                     <p className="text-[11px] font-bold text-slate-500">
                       共 {leaderboardEntries.length} 筆公開戰績 · 可將玩家名稱改名、清成匿名或刪除紀錄
@@ -1496,9 +1521,10 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
                                     key={sp.id}
                                     type="button"
                                     onClick={() => setEditingEntryName(sp.name)}
-                                    className="px-1.5 py-0.5 text-[10px] font-bold bg-white hover:bg-pink-100 border border-pink-200 rounded-md text-slate-700 cursor-pointer"
+                                    className="px-1.5 py-0.5 text-[10px] font-bold bg-white hover:bg-pink-100 border border-pink-200 rounded-md text-slate-700 cursor-pointer inline-flex items-center gap-1"
                                   >
-                                    {sp.symbol} {sp.name}
+                                    <CandySticker symbol={sp.symbol} className="w-3.5 h-3.5" />
+                                    <span>{sp.name}</span>
                                   </button>
                                 ))}
                               </div>
@@ -1609,8 +1635,11 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
 
               {/* Accuracy Protection Bar: Admin Self-Exclusion + One-Click Test Cleanup */}
               <div className="p-2.5 rounded-2xl bg-sky-50/80 border border-sky-200 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-sky-900">
-                <span>
-                  🛡️ 已啟用機械人過濾、同帳號跨視窗合併，並預設排除管理員本人裝置（{visitorSummary.adminSelfDeviceCount} 台）以確保數據 100% 真確。
+                <span className="inline-flex items-center gap-1">
+                  <CandySticker symbol="🛡️" className="w-4 h-4" />
+                  <span>
+                    已啟用機械人過濾、同帳號跨視窗合併，並預設排除管理員本人裝置（{visitorSummary.adminSelfDeviceCount} 台）以確保數據 100% 真確。
+                  </span>
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
@@ -1779,7 +1808,10 @@ export const AdminNoticeModal: React.FC<AdminNoticeModalProps> = ({ isOpen, onCl
                               </div>
 
                               <p className="text-[11px] font-bold text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                <span>📱 {deviceSummaryText}</span>
+                                <span className="inline-flex items-center gap-1">
+                                  <CandySticker symbol="📱" className="w-3.5 h-3.5" />
+                                  <span>{deviceSummaryText}</span>
+                                </span>
                                 <span aria-hidden="true">·</span>
                                 <span className="text-indigo-600 font-black">
                                   到訪 {v.visitCount} 次

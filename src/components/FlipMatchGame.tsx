@@ -25,6 +25,7 @@ import { useFirebase } from '../contexts/FirebaseContext';
 import { usePreloadedThemeImages } from '../utils/imagePreload';
 import { seededShuffle } from '../utils/seededRandom';
 import { useKingdomProgress } from '../hooks/useKingdomProgress';
+import { CandySticker } from './CandyStickers';
 
 type CardFlipPhase = 'none' | 'opening' | 'mismatch_wait' | 'folding_in' | 'unfolding_back';
 
@@ -605,10 +606,19 @@ export const FlipMatchGame: React.FC<FlipMatchGameProps> = ({
               }`}
             >
               <CalendarDays className="w-3.5 h-3.5" />
-              <span>
-                {isDailyMode
-                  ? `🌟 今日每日挑戰 (${todayHkDate}) · 全服同盤進行中`
-                  : `切換「今日每日挑戰 🌟」（全服同盤競技）`}
+              <span className="inline-flex items-center gap-1">
+                {isDailyMode ? (
+                  <>
+                    <CandySticker symbol="🌟" className="w-4 h-4" />
+                    <span>今日每日挑戰 ({todayHkDate}) · 今日同盤進行中</span>
+                  </>
+                ) : (
+                  <>
+                    <span>切換「今日每日挑戰</span>
+                    <CandySticker symbol="🌟" className="w-4 h-4" />
+                    <span>」（今日同盤競技）</span>
+                  </>
+                )}
               </span>
             </button>
 
@@ -636,7 +646,7 @@ export const FlipMatchGame: React.FC<FlipMatchGameProps> = ({
                         : 'text-slate-600 hover:text-pink-600'
                     }`}
                   >
-                    <span>{theme.icon}</span>
+                    <CandySticker symbol={theme.icon} className="w-4 h-4" />
                     <span>{theme.name}</span>
                   </button>
                 ))}
@@ -733,7 +743,7 @@ export const FlipMatchGame: React.FC<FlipMatchGameProps> = ({
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold text-slate-700">
             <div className="flex items-center gap-1.5">
               <Trophy className="w-4 h-4 text-amber-500 shrink-0" />
-              <span>{isDailyMode ? '今日全服第一：' : '全服本關最高：'}</span>
+              <span>{isDailyMode ? '今日榜首：' : '本關最高：'}</span>
               <span className="font-mono font-black text-amber-600 text-sm tabular-nums">
                 {publicStageBest ? `${publicStageBest.highScore} 分` : '尚無人上榜'}
               </span>
@@ -775,16 +785,21 @@ export const FlipMatchGame: React.FC<FlipMatchGameProps> = ({
         {shieldNotice && (
           <div
             role="status"
-            className="px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-black text-center animate-in fade-in duration-150"
+            className="px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-black flex items-center justify-center gap-1 animate-in fade-in duration-150"
           >
-            🛡️ 連擊護盾生效！成功保住目前連擊倍率 x{combo} ✨
+            <CandySticker symbol="🛡️" className="w-4 h-4" />
+            <span>連擊護盾生效！成功保住目前連擊倍率 x{combo}</span>
+            <CandySticker symbol="✨" className="w-4 h-4" />
           </div>
         )}
 
         {/* Row 3: Power-ups Toolbar, Pause & Restart */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <span className="text-xs text-pink-500 font-bold hidden sm:inline">🌸 萌趣錦囊：</span>
+            <span className="text-xs text-pink-500 font-bold hidden sm:inline-flex items-center gap-1">
+              <CandySticker symbol="🌸" className="w-4 h-4" />
+              <span>萌趣錦囊：</span>
+            </span>
             <button
               type="button"
               onClick={handleResonancePowerUp}
@@ -850,7 +865,10 @@ export const FlipMatchGame: React.FC<FlipMatchGameProps> = ({
 
           <div className="flex flex-wrap items-center gap-2">
             {!isGameActive && !isVictory && moves === 0 && (
-              <span className="text-[11px] text-pink-500 font-bold">點擊任意卡片開始計時 ✨</span>
+              <span className="text-[11px] text-pink-500 font-bold inline-flex items-center gap-1">
+                <span>點擊任意卡片開始計時</span>
+                <CandySticker symbol="✨" className="w-3.5 h-3.5" />
+              </span>
             )}
             {isGameActive && !isVictory && (
               <button
@@ -956,11 +974,12 @@ export const FlipMatchGame: React.FC<FlipMatchGameProps> = ({
                         <div className="relative w-full flex-1 min-h-0 rounded-lg sm:rounded-2xl overflow-hidden bg-pink-50 flex items-center justify-center">
                           <span
                             aria-hidden="true"
-                            className={`absolute inset-0 flex items-center justify-center ${
-                              isCompactGrid ? 'text-lg sm:text-2xl' : 'text-2xl sm:text-3xl'
-                            } select-none opacity-80`}
+                            className="absolute inset-0 flex items-center justify-center select-none opacity-85"
                           >
-                            {card.symbol}
+                            <CandySticker
+                              symbol={card.symbol}
+                              className={isCompactGrid ? 'w-7 h-7 sm:w-9 sm:h-9' : 'w-9 h-9 sm:w-11 sm:h-11'}
+                            />
                           </span>
                           <img
                             src={card.imageUrl}
@@ -989,9 +1008,10 @@ export const FlipMatchGame: React.FC<FlipMatchGameProps> = ({
                       </>
                     ) : (
                       <>
-                        <span className={`${isCompactGrid ? 'text-xl sm:text-3xl' : 'text-3xl sm:text-4xl'} filter drop-shadow-sm`}>
-                          {card.symbol}
-                        </span>
+                        <CandySticker
+                          symbol={card.symbol}
+                          className={isCompactGrid ? 'w-7 h-7 sm:w-10 sm:h-10' : 'w-10 h-10 sm:w-12 sm:h-12'}
+                        />
                         <span
                           className={`${
                             isCompactGrid ? 'hidden sm:block text-[10px]' : 'text-xs sm:text-sm'
@@ -1017,10 +1037,13 @@ export const FlipMatchGame: React.FC<FlipMatchGameProps> = ({
                   >
                     <div
                       className={`${
-                        isCompactGrid ? 'w-6 h-6 sm:w-8 sm:h-8 text-xs sm:text-sm' : 'w-9 h-9 sm:w-10 sm:h-10 text-base'
+                        isCompactGrid ? 'w-6 h-6 sm:w-8 sm:h-8' : 'w-9 h-9 sm:w-10 sm:h-10'
                       } rounded-2xl bg-white/30 flex items-center justify-center text-white shadow-inner`}
                     >
-                      {isResonating ? '✨' : '💖'}
+                      <CandySticker
+                        symbol={isResonating ? '✨' : '💖'}
+                        className={isCompactGrid ? 'w-4 h-4 sm:w-5 sm:h-5' : 'w-5 h-5 sm:w-6 sm:h-6'}
+                      />
                     </div>
                     <span
                       className={`${
@@ -1038,9 +1061,9 @@ export const FlipMatchGame: React.FC<FlipMatchGameProps> = ({
                     <span
                       key={fx.id}
                       aria-hidden="true"
-                      className={`pointer-events-none absolute left-1/2 top-1/2 z-30 select-none text-xl sm:text-2xl drop-shadow-sm ${fx.animClass}`}
+                      className={`pointer-events-none absolute left-1/2 top-1/2 z-30 select-none ${fx.animClass}`}
                     >
-                      {fx.emoji}
+                      <CandySticker symbol={fx.emoji} className="w-7 h-7 sm:w-8 sm:h-8" />
                     </span>
                   ))}
               </button>
@@ -1080,8 +1103,9 @@ export const FlipMatchGame: React.FC<FlipMatchGameProps> = ({
         <div className="bg-white/80 border-2 border-pink-200/70 rounded-3xl p-4 sm:p-5 space-y-3 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-black text-pink-600">
-                🍬 糖果萌星全圖鑑（{activeTheme.items.length} 款精靈與用具）
+              <span className="text-sm font-black text-pink-600 inline-flex items-center gap-1.5">
+                <CandySticker symbol="🍬" className="w-4 h-4" />
+                <span>糖果萌星全圖鑑（{activeTheme.items.length} 款精靈與用具）</span>
               </span>
               <span className="text-xs text-slate-500 font-bold">
                 25 位精靈 × 11 款精靈用具與水果化身
@@ -1104,8 +1128,8 @@ export const FlipMatchGame: React.FC<FlipMatchGameProps> = ({
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-xl">
-                      {spirit.symbol}
+                    <div className="w-full h-full flex items-center justify-center">
+                      <CandySticker symbol={spirit.symbol} className="w-8 h-8" />
                     </div>
                   )}
                   <div className="absolute inset-0 z-10" aria-hidden="true" />
@@ -1141,30 +1165,31 @@ export const FlipMatchGame: React.FC<FlipMatchGameProps> = ({
       {isVictory && (
         <div className="fixed inset-0 z-50 bg-pink-950/40 backdrop-blur-md flex items-center justify-center p-4">
           <div className="bg-white border-2 border-pink-300 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center space-y-5 animate-in fade-in zoom-in-95 duration-200">
-            <div className="w-16 h-16 mx-auto rounded-3xl bg-pink-100 border border-pink-300 flex items-center justify-center text-3xl shadow-sm">
-              👑
+            <div className="w-16 h-16 mx-auto rounded-3xl bg-pink-100 border border-pink-300 flex items-center justify-center shadow-sm">
+              <CandySticker symbol="👑" className="w-10 h-10" />
             </div>
 
             <div className="space-y-1">
-              <h2 className="text-2xl font-black text-pink-600 tracking-tight">
-                {isDailyMode ? '今日每日挑戰通關！🎉' : '配對大獲全勝！🎉'}
+              <h2 className="text-2xl font-black text-pink-600 tracking-tight inline-flex items-center justify-center gap-1.5">
+                <span>{isDailyMode ? '今日每日挑戰通關！' : '配對大獲全勝！'}</span>
+                <CandySticker symbol="🎉" className="w-6 h-6" />
               </h2>
               <p className="text-sm text-slate-600 font-medium">
                 {isDailyMode
-                  ? `你已完成 ${todayHkDate} 全服同盤挑戰，快去榜單睇下自己排第幾！`
+                  ? `你已完成 ${todayHkDate} 每日同盤挑戰，快去榜單睇下自己排第幾！`
                   : '太厲害了！你的記憶力與專注度簡直滿分'}
               </p>
             </div>
 
-            <div className="flex items-center justify-center gap-2 text-3xl text-amber-400">
+            <div className="flex items-center justify-center gap-2">
               {[1, 2, 3].map((starIdx) => (
                 <span
                   key={starIdx}
-                  className={`transition-transform duration-300 ${
-                    starIdx <= getStars() ? 'scale-110 text-amber-400 drop-shadow-sm' : 'text-slate-200'
+                  className={`transition-transform duration-300 inline-flex ${
+                    starIdx <= getStars() ? 'scale-110' : 'opacity-25 grayscale'
                   }`}
                 >
-                  ★
+                  <CandySticker symbol="🌟" className="w-8 h-8" />
                 </span>
               ))}
             </div>
@@ -1194,8 +1219,9 @@ export const FlipMatchGame: React.FC<FlipMatchGameProps> = ({
               <div className="flex items-center justify-center gap-2">
                 <span className="text-xs font-bold opacity-90">終局積分</span>
                 {isNewRecord && (
-                  <span className="text-[11px] font-black bg-amber-300 text-rose-900 px-2 py-0.5 rounded-lg">
-                    ✨ 新最高紀錄！
+                  <span className="text-[11px] font-black bg-amber-300 text-rose-900 px-2 py-0.5 rounded-lg inline-flex items-center gap-1">
+                    <CandySticker symbol="✨" className="w-3.5 h-3.5" />
+                    <span>新最高紀錄！</span>
                   </span>
                 )}
               </div>
@@ -1210,12 +1236,17 @@ export const FlipMatchGame: React.FC<FlipMatchGameProps> = ({
             {syncStatus && (
               <p className="text-[11px] font-bold text-pink-600 flex items-center justify-center gap-1">
                 <Cloud className="w-3.5 h-3.5" />
-                <span>
-                  {syncStatus === 'cloud'
-                    ? '已同步儲存至個人雲端與榮譽榜 ✓'
-                    : syncStatus === 'anonymous'
-                    ? '已以「唔知邊個(unknown)」登上全服榮譽榜 ✨'
-                    : '已儲存至本機最高紀錄 ✓'}
+                <span className="inline-flex items-center gap-1">
+                  {syncStatus === 'cloud' ? (
+                    '已同步儲存至個人雲端與榮譽榜 ✓'
+                  ) : syncStatus === 'anonymous' ? (
+                    <>
+                      <span>已以「唔知邊個(unknown)」登上榮譽榜</span>
+                      <CandySticker symbol="✨" className="w-3.5 h-3.5" />
+                    </>
+                  ) : (
+                    '已儲存至本機最高紀錄 ✓'
+                  )}
                 </span>
               </p>
             )}
@@ -1226,9 +1257,10 @@ export const FlipMatchGame: React.FC<FlipMatchGameProps> = ({
                 soundFx.playClick();
                 initGame();
               }}
-              className="w-full py-3 px-4 text-sm font-extrabold text-white bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 rounded-2xl transition-all shadow-md shadow-pink-200 cursor-pointer active:scale-95"
+              className="w-full py-3 px-4 text-sm font-extrabold text-white bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 rounded-2xl transition-all shadow-md shadow-pink-200 cursor-pointer active:scale-95 flex items-center justify-center gap-1.5"
             >
-              再來一局 🌸
+              <span>再來一局</span>
+              <CandySticker symbol="🌸" className="w-4 h-4" />
             </button>
           </div>
         </div>

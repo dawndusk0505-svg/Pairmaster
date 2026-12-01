@@ -23,6 +23,7 @@ import { ThemeItem } from '../../data/matchThemes';
 import { soundFx } from '../../utils/audio';
 import { useFirebase } from '../../contexts/FirebaseContext';
 import { useKingdomProgress } from '../../hooks/useKingdomProgress';
+import { CandySticker } from '../CandyStickers';
 
 interface StackTile {
   uid: string;
@@ -332,8 +333,9 @@ export const CoupleStackGame: React.FC<CoupleStackGameProps> = ({
       <div className="bg-white/95 border border-pink-200 rounded-3xl p-4 shadow-sm space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg sm:text-xl font-black text-slate-900">
-              🪄 命定 CP 疊疊消：精靈 × 用具層疊塔
+            <h2 className="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
+              <CandySticker symbol="🪄" className="w-6 h-6" />
+              <span>命定 CP 疊疊消：精靈 × 用具層疊塔</span>
             </h2>
             <p className="text-xs font-bold text-slate-500 mt-0.5">
               將糖果精靈配對專屬「魔法用具／水果」即可消除！壓喺下層有鎖頭嘅卡要等上面解開先揀得～
@@ -400,14 +402,16 @@ export const CoupleStackGame: React.FC<CoupleStackGameProps> = ({
             </span>
           </div>
         ) : lastMatchedPair ? (
-          <div className="flex items-center gap-2 text-emerald-700">
+          <div className="flex items-center gap-1.5 text-emerald-700">
+            <CandySticker symbol="💖" className="w-4 h-4" />
             <span>
-              💖 消除成功【{lastMatchedPair.groupName}】！解鎖稱號「{lastMatchedPair.title}」— {lastMatchedPair.story}
+              消除成功【{lastMatchedPair.groupName}】！解鎖稱號「{lastMatchedPair.title}」— {lastMatchedPair.story}
             </span>
           </div>
         ) : (
-          <span className="text-slate-600">
-            💡 揀選一隻精靈再揀佢專屬嘅魔法用具／水果（例如：香芋星喵 × 星願魔法杖）！
+          <span className="text-slate-600 inline-flex items-center gap-1.5">
+            <CandySticker symbol="💡" className="w-4 h-4" />
+            <span>揀選一隻精靈再揀佢專屬嘅魔法用具／水果（例如：香芋星喵 × 星願魔法杖）！</span>
           </span>
         )}
 
@@ -507,7 +511,7 @@ export const CoupleStackGame: React.FC<CoupleStackGameProps> = ({
                   className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl object-cover border border-pink-100 pointer-events-none"
                 />
               ) : (
-                <span className="text-2xl">{tile.item.symbol}</span>
+                <CandySticker symbol={tile.item.symbol} className="w-9 h-9" />
               )}
 
               <span className="text-[9px] sm:text-[10px] font-black text-slate-800 truncate w-full text-center leading-tight">
@@ -519,7 +523,7 @@ export const CoupleStackGame: React.FC<CoupleStackGameProps> = ({
 
         {isPaused && !isVictory && (
           <div className="absolute inset-0 z-40 bg-pink-950/55 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center space-y-3">
-            <span className="text-4xl">🪄</span>
+            <CandySticker symbol="🪄" className="w-11 h-11" />
             <h3 className="text-xl font-black text-white">疊疊消暫停中</h3>
             <p className="text-xs font-bold text-pink-100">卡牌已遮蓋，按下方按鈕繼續配對 CP！</p>
             <button
@@ -537,7 +541,7 @@ export const CoupleStackGame: React.FC<CoupleStackGameProps> = ({
 
         {isVictory && (
           <div className="absolute inset-0 z-50 bg-white/92 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center space-y-3 animate-in fade-in">
-            <span className="text-4xl">👑</span>
+            <CandySticker symbol="👑" className="w-11 h-11" />
             <h3 className="text-2xl font-black text-slate-900">命定 CP 全數配對通關！</h3>
             <p className="text-3xl font-black font-mono text-pink-600">{score} 分</p>
             <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
@@ -579,13 +583,14 @@ export const CoupleStackGame: React.FC<CoupleStackGameProps> = ({
       {/* Reference Cheat Sheet for the 11 Official CP Pairings */}
       <div className="bg-white/95 border border-pink-200 rounded-3xl p-4 space-y-2.5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs sm:text-sm font-black text-slate-800">
-            💞 官方 11 組命定 CP 配對速查表（邊玩邊記，解鎖圖鑑徽章！）
+          <h3 className="text-xs sm:text-sm font-black text-slate-800 flex items-center gap-1.5">
+            <CandySticker symbol="💞" className="w-5 h-5" />
+            <span>官方 11 組命定 CP 配對速查表（邊玩邊記，解鎖圖鑑徽章！）</span>
           </h3>
           {publicBest && (
             <span className="text-xs font-black text-amber-600 flex items-center gap-1">
               <Trophy className="w-3.5 h-3.5" />
-              全服最高：{publicBest.displayName} ({publicBest.highScore}分)
+              排行榜最高：{publicBest.displayName} ({publicBest.highScore}分)
             </span>
           )}
         </div>

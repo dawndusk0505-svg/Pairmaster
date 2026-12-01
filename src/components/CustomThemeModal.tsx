@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Plus, Trash2, Sparkles, RotateCcw } from 'lucide-react';
 import { MatchTheme, ThemeItem, CANDY_SPIRIT_ITEMS } from '../data/matchThemes';
 import { soundFx } from '../utils/audio';
+import { CandySticker, CANDY_PICKER_STICKERS } from './CandyStickers';
 
 interface CustomThemeModalProps {
   isOpen: boolean;
@@ -173,8 +174,8 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-pink-100 pb-3">
           <div className="flex items-center gap-2">
-            <span className="w-9 h-9 rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center text-xl shadow-xs">
-              🎨
+            <span className="w-9 h-9 rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center shadow-xs">
+              <CandySticker symbol="🎨" className="w-6 h-6" />
             </span>
             <div>
               <h3 className="text-base font-black text-slate-900">自訂專屬公仔 · 糖果色清單</h3>
@@ -238,7 +239,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                       className="w-7 h-7 rounded-lg object-cover shrink-0 border border-pink-100"
                     />
                   ) : (
-                    <span className="text-xl shrink-0">{it.symbol}</span>
+                    <CandySticker symbol={it.symbol} className="w-6 h-6" />
                   )}
                   <span className="text-xs text-slate-800 font-bold truncate">{it.name}</span>
                 </div>
@@ -256,7 +257,10 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
 
         {/* Fast Add Suggestions */}
         <div className="space-y-1.5">
-          <span className="text-xs text-pink-600 font-bold block">✨ 點擊快速加入糖果小精靈：</span>
+          <span className="text-xs text-pink-600 font-bold flex items-center gap-1">
+            <CandySticker symbol="✨" className="w-3.5 h-3.5" />
+            <span>點擊快速加入糖果小精靈：</span>
+          </span>
           <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
             {PRESET_SUGGESTIONS.map((s, idx) => (
               <button
@@ -273,7 +277,7 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
                     className="w-4 h-4 rounded-md object-cover"
                   />
                 ) : (
-                  <span>{s.symbol}</span>
+                  <CandySticker symbol={s.symbol} className="w-4 h-4" />
                 )}
                 <span>{s.name}</span>
                 <Plus className="w-3 h-3 text-pink-500" />
@@ -282,19 +286,33 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
           </div>
         </div>
 
-        {/* Custom Input Row */}
-        <form onSubmit={handleAddItem} className="p-3 bg-pink-50 rounded-2xl border border-pink-200 space-y-2">
-          <span className="text-xs text-slate-700 font-bold block">自己輸入新公仔名稱與表情：</span>
+        {/* Custom Sticker + Input Row */}
+        <form onSubmit={handleAddItem} className="p-3 bg-pink-50 rounded-2xl border border-pink-200 space-y-2.5">
+          <span className="text-xs text-slate-700 font-bold block">揀選自家制糖果貼紙並輸入新公仔名稱：</span>
+          <div className="grid grid-cols-9 gap-1.5 max-h-24 overflow-y-auto p-1.5 bg-white/90 border border-pink-200 rounded-xl">
+            {CANDY_PICKER_STICKERS.map((opt) => (
+              <button
+                key={opt.symbol}
+                type="button"
+                onClick={() => {
+                  soundFx.playClick();
+                  setNewSymbol(opt.symbol);
+                }}
+                title={opt.label}
+                className={`p-1 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
+                  newSymbol === opt.symbol
+                    ? 'bg-pink-100 ring-2 ring-pink-400 scale-105'
+                    : 'hover:bg-pink-50'
+                }`}
+              >
+                <CandySticker symbol={opt.symbol} className="w-5 h-5" label={opt.label} />
+              </button>
+            ))}
+          </div>
           <div className="flex items-center gap-2">
-            <input
-              type="text"
-              required
-              maxLength={8}
-              value={newSymbol}
-              onChange={(e) => setNewSymbol(e.target.value)}
-              className="w-16 px-2.5 py-1.5 text-center text-sm bg-white border border-pink-200 rounded-xl focus:outline-none focus:border-pink-500 font-bold shadow-xs"
-              placeholder="符號"
-            />
+            <div className="w-11 h-9 bg-white border border-pink-200 rounded-xl flex items-center justify-center shadow-xs shrink-0">
+              <CandySticker symbol={newSymbol} className="w-6 h-6" />
+            </div>
             <input
               type="text"
               required
@@ -338,7 +356,10 @@ export const CustomThemeModal: React.FC<CustomThemeModalProps> = ({
             className="w-2/3 py-2.5 text-xs font-black text-white bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 rounded-2xl transition-all shadow-md shadow-pink-200 flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>套用並開始配對 🌸</span>
+            <span className="inline-flex items-center gap-1">
+              <span>套用並開始配對</span>
+              <CandySticker symbol="🌸" className="w-3.5 h-3.5" />
+            </span>
           </button>
         </div>
       </div>

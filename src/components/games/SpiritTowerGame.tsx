@@ -18,6 +18,7 @@ import { SPIRIT_PROP_PAIRINGS, getSpiritById } from '../../data/spiritPairings';
 import { soundFx } from '../../utils/audio';
 import { useFirebase } from '../../contexts/FirebaseContext';
 import { useKingdomProgress } from '../../hooks/useKingdomProgress';
+import { CandySticker, CandyText } from '../CandyStickers';
 
 interface SpiritTowerGameProps {
   isActiveTab?: boolean;
@@ -441,8 +442,9 @@ export const SpiritTowerGame: React.FC<SpiritTowerGameProps> = ({
     <div className="max-w-4xl mx-auto p-3 sm:p-6 space-y-4">
       <div className="bg-white/95 border border-pink-200 rounded-3xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg sm:text-xl font-black text-slate-900">
-            🏰 糖果高塔大冒險：無盡爬塔
+          <h2 className="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
+            <CandySticker symbol="🏰" className="w-6 h-6" />
+            <span>糖果高塔大冒險：無盡爬塔</span>
           </h2>
           <p className="text-xs font-bold text-slate-500 mt-0.5">
             每爬上一層即可抽王國祝福！小心迷霧層、CP 層與 Boss 洗牌層（目前歷史最高：第{' '}
@@ -489,7 +491,7 @@ export const SpiritTowerGame: React.FC<SpiritTowerGameProps> = ({
             {Array.from({ length: Math.max(0, hearts) }).map((_, i) => (
               <Heart key={i} className="w-4 h-4 fill-rose-500 text-rose-500" />
             ))}
-            {hearts === 0 && '💔'}
+            {hearts === 0 && <CandySticker symbol="💔" className="w-5 h-5" />}
           </span>
         </div>
         <div
@@ -517,7 +519,7 @@ export const SpiritTowerGame: React.FC<SpiritTowerGameProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-pink-200 rounded-2xl px-4 py-2.5">
         <div className="flex items-center gap-2 flex-wrap">
           <span className={`px-2.5 py-1 rounded-xl text-xs font-black ${modMeta.badge}`}>
-            {modMeta.label}
+            <CandyText text={modMeta.label} />
           </span>
           <span className="text-xs font-bold text-slate-600">{modMeta.desc}</span>
         </div>
@@ -560,7 +562,7 @@ export const SpiritTowerGame: React.FC<SpiritTowerGameProps> = ({
                       className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border border-pink-100"
                     />
                   ) : (
-                    <span className="text-2xl">{card.item.symbol}</span>
+                    <CandySticker symbol={card.item.symbol} className="w-10 h-10" />
                   )}
                   <span className="text-[10px] font-black text-slate-700 truncate w-full text-center mt-0.5">
                     {card.item.name}
@@ -585,7 +587,7 @@ export const SpiritTowerGame: React.FC<SpiritTowerGameProps> = ({
         {/* Privacy Pause Overlay */}
         {isPaused && !isGameOver && blessingChoices === null && (
           <div className="absolute inset-0 z-25 rounded-3xl bg-pink-950/55 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center space-y-3">
-            <span className="text-4xl">🏰</span>
+            <CandySticker symbol="🏰" className="w-11 h-11" />
             <h3 className="text-xl font-black text-white">爬塔暫停中</h3>
             <p className="text-xs font-bold text-pink-100">卡牌已遮蓋以確保公平計時</p>
             <button
@@ -605,8 +607,9 @@ export const SpiritTowerGame: React.FC<SpiritTowerGameProps> = ({
         {blessingChoices && !isGameOver && (
           <div className="absolute inset-0 z-30 rounded-3xl bg-indigo-950/75 backdrop-blur-md flex flex-col items-center justify-center p-5 text-center space-y-4 animate-in fade-in">
             <div>
-              <span className="px-3 py-1 rounded-full bg-amber-400 text-slate-900 text-xs font-black">
-                ✨ 第 {floor} 層通關！
+              <span className="px-3 py-1 rounded-full bg-amber-400 text-slate-900 text-xs font-black inline-flex items-center gap-1">
+                <CandySticker symbol="✨" className="w-4 h-4" />
+                <span>第 {floor} 層通關！</span>
               </span>
               <h3 className="text-xl font-black text-white mt-2">揀選一個王國祝福進入第 {floor + 1} 層</h3>
             </div>
@@ -618,7 +621,7 @@ export const SpiritTowerGame: React.FC<SpiritTowerGameProps> = ({
                   onClick={() => handlePickBlessing(b)}
                   className="bg-white hover:bg-pink-50 border-2 border-pink-200 hover:border-amber-400 rounded-2xl p-4 text-left space-y-1.5 shadow-xl transition-transform hover:-translate-y-1 cursor-pointer"
                 >
-                  <span className="text-2xl block">{b.emoji}</span>
+                  <CandySticker symbol={b.emoji} className="w-8 h-8 block" />
                   <p className="text-sm font-black text-slate-900">{b.title}</p>
                   <p className="text-xs font-bold text-slate-600">{b.desc}</p>
                 </button>
@@ -630,7 +633,7 @@ export const SpiritTowerGame: React.FC<SpiritTowerGameProps> = ({
         {/* Game Over Modal */}
         {isGameOver && (
           <div className="absolute inset-0 z-30 rounded-3xl bg-white/94 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center space-y-3 animate-in fade-in">
-            <span className="text-4xl">🏰</span>
+            <CandySticker symbol="🏰" className="w-11 h-11" />
             <h3 className="text-2xl font-black text-slate-900">爬塔止步於第 {floor} 層！</h3>
             <p className="text-3xl font-black font-mono text-indigo-600">{score} 分</p>
             <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
@@ -673,7 +676,7 @@ export const SpiritTowerGame: React.FC<SpiritTowerGameProps> = ({
         <div className="bg-indigo-50/70 border border-indigo-200 rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs font-bold">
           <span className="flex items-center gap-1.5 text-indigo-800">
             <Trophy className="w-4 h-4 text-amber-500" />
-            全服高塔登頂王：<strong>{publicBest.displayName}</strong>
+            高塔登頂王：<strong>{publicBest.displayName}</strong>
           </span>
           <span className="font-mono font-black text-indigo-700">{publicBest.highScore} 分</span>
         </div>

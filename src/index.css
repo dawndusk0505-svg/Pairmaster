@@ -91,6 +91,36 @@
   .twinkle-bulb-3 {
     animation: twinkleBulb 0.85s ease-in-out 0.56s infinite alternate;
   }
+  .birthday-confetti-piece {
+    position: absolute;
+    top: -10%;
+    animation-name: birthdayConfettiFall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    will-change: top, transform, opacity;
+  }
+}
+
+@keyframes birthdayConfettiFall {
+  0% {
+    top: -10%;
+    opacity: 0;
+    transform: translateX(0px) rotate(0deg);
+  }
+  12% {
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateX(var(--sway, 14px)) rotate(195deg);
+  }
+  86% {
+    opacity: 0.85;
+  }
+  100% {
+    top: 108%;
+    opacity: 0;
+    transform: translateX(calc(var(--sway, 14px) * -0.7)) rotate(390deg);
+  }
 }
 
 @keyframes birthdayRainbowFlow {

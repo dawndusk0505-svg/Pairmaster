@@ -4,6 +4,7 @@ import { soundFx } from '../utils/audio';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { CANDY_SPIRIT_ITEMS } from '../data/matchThemes';
 import { PWAInstallButton } from './PWAInstallButton';
+import { CandySticker } from './CandyStickers';
 
 export type ActiveTab = 'arcade' | 'collection' | 'chemistry' | 'swipe' | 'fortune';
 
@@ -44,9 +45,15 @@ export const Navbar: React.FC<NavbarProps> = ({
     signOutUser,
   } = useFirebase();
 
+  const [photoError, setPhotoError] = useState(false);
+
   const matchedSpirit =
     (avatarSpiritId ? CANDY_SPIRIT_ITEMS.find((s) => s.id === avatarSpiritId) : undefined) ||
     CANDY_SPIRIT_ITEMS.find((s) => s.name === gameDisplayName);
+
+  useEffect(() => {
+    setPhotoError(false);
+  }, [user?.photoURL]);
 
   useEffect(() => {
     return soundFx.subscribe(setIsMuted);
@@ -75,8 +82,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           }}
           className="text-base sm:text-lg font-extrabold tracking-tight text-pink-600 whitespace-nowrap shrink-0 flex items-center gap-2 group"
         >
-          <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-2xl bg-gradient-to-tr from-pink-400 to-rose-400 flex items-center justify-center text-white text-sm sm:text-base shadow-sm group-hover:scale-105 transition-transform">
-            💖
+          <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-2xl bg-gradient-to-tr from-pink-400 to-rose-400 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
+            <CandySticker symbol="💖" className="w-5 h-5" />
           </span>
           <span className="tracking-wide sm:hidden">PairMaster</span>
           <span className="tracking-wide hidden sm:inline">PairMaster · 奇蹟配對</span>
@@ -229,11 +236,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                       referrerPolicy="no-referrer"
                       className="w-5 h-5 rounded-lg object-cover border border-pink-200"
                     />
-                  ) : user.photoURL ? (
+                  ) : user.photoURL && !photoError ? (
                     <img
                       src={user.photoURL}
                       alt={gameDisplayName}
                       referrerPolicy="no-referrer"
+                      onError={() => setPhotoError(true)}
                       className="w-5 h-5 rounded-lg object-cover border border-pink-200"
                     />
                   ) : (

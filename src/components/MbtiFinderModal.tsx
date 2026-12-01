@@ -7,6 +7,7 @@ import {
   MBTI_TYPES,
 } from '../data/socialAndFortune';
 import { soundFx } from '../utils/audio';
+import { CandySticker } from './CandyStickers';
 
 interface MbtiFinderModalProps {
   isOpen: boolean;
@@ -181,8 +182,8 @@ export const MbtiFinderModal: React.FC<MbtiFinderModalProps> = ({
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-pink-100 pb-4">
           <div className="flex items-center gap-2.5">
-            <span className="w-10 h-10 rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center text-xl shadow-xs shrink-0">
-              🧭
+            <span className="w-10 h-10 rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center shadow-xs shrink-0">
+              <CandySticker symbol="🧭" className="w-6 h-6" />
             </span>
             <div>
               <h3 className="text-base sm:text-lg font-black text-slate-900">
@@ -440,8 +441,9 @@ export const MbtiFinderModal: React.FC<MbtiFinderModalProps> = ({
               detailedDetailInfo && (
                 <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-pink-50 via-rose-50 to-white border-2 border-pink-300 space-y-5">
                   <div className="text-center space-y-1.5">
-                    <span className="text-xs font-black text-pink-600 tracking-wider">
-                      🎯 16 題精準測評結果（含四維傾向強度）
+                    <span className="text-xs font-black text-pink-600 tracking-wider inline-flex items-center justify-center gap-1">
+                      <CandySticker symbol="🎯" className="w-4 h-4" />
+                      <span>16 題精準測評結果（含四維傾向強度）</span>
                     </span>
                     <div className="text-4xl font-black font-mono text-pink-600 tracking-wider">
                       {detailedDetailInfo.code}
@@ -610,8 +612,9 @@ export const MbtiFinderModal: React.FC<MbtiFinderModalProps> = ({
             ) : (
               quickDetailInfo && (
                 <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-pink-50 via-rose-50 to-white border-2 border-pink-300 text-center space-y-4">
-                  <span className="text-xs font-black text-pink-600 tracking-wider">
-                    ⚡ 4 題極速初步結果
+                  <span className="text-xs font-black text-pink-600 tracking-wider inline-flex items-center justify-center gap-1">
+                    <CandySticker symbol="⚡" className="w-4 h-4" />
+                    <span>4 題極速初步結果</span>
                   </span>
 
                   <div className="space-y-1">
@@ -621,8 +624,9 @@ export const MbtiFinderModal: React.FC<MbtiFinderModalProps> = ({
                     <h4 className="text-xl font-black text-slate-900">
                       {quickDetailInfo.title} · {quickDetailInfo.nickname}
                     </h4>
-                    <p className="text-xs text-pink-500 font-bold">
-                      {GROUP_META[quickDetailInfo.group].emoji} {quickDetailInfo.group}系列
+                    <p className="text-xs text-pink-500 font-bold inline-flex items-center justify-center gap-1">
+                      <CandySticker symbol={GROUP_META[quickDetailInfo.group].emoji} className="w-4 h-4" />
+                      <span>{quickDetailInfo.group}系列</span>
                     </p>
                   </div>
 
@@ -687,7 +691,7 @@ export const MbtiFinderModal: React.FC<MbtiFinderModalProps> = ({
                 return (
                   <div key={groupName} className="space-y-2">
                     <div className="flex items-center gap-2 text-xs font-black text-pink-600">
-                      <span>{GROUP_META[groupName].emoji}</span>
+                      <CandySticker symbol={GROUP_META[groupName].emoji} className="w-4 h-4" />
                       <span>{groupName}</span>
                       <span className="text-slate-400 font-bold">· {GROUP_META[groupName].sub}</span>
                     </div>
@@ -727,8 +731,9 @@ export const MbtiFinderModal: React.FC<MbtiFinderModalProps> = ({
         {/* Safe External Third-Party Deep Assessment Reference */}
         <div className="pt-3 border-t border-pink-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
           <div className="space-y-0.5">
-            <span className="font-black text-slate-700 block">
-              🌐 想做完整 60–130 題深度測試？
+            <span className="font-black text-slate-700 flex items-center gap-1">
+              <CandySticker symbol="🌐" className="w-4 h-4" />
+              <span>想做完整 60–130 題深度測試？</span>
             </span>
             <span className="text-[11px] text-slate-500 font-bold block">
               另開分頁前往知名第三方測評網（與本平台無從屬關係），測完返嚟揀型號即可！

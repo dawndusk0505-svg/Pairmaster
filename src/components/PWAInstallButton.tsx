@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Download, Share, PlusSquare, X, Smartphone } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { soundFx } from '../utils/audio';
+import { CandySticker } from './CandyStickers';
 
 export const PWAInstallButton: React.FC = () => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
@@ -93,8 +94,8 @@ export const PWAInstallButton: React.FC = () => {
                 </li>
                 <li className="flex items-start gap-2.5 p-2.5 rounded-2xl bg-pink-50/70 border border-pink-200">
                   <span className="w-6 h-6 rounded-lg bg-pink-500 text-white flex items-center justify-center shrink-0 font-black">3</span>
-                  <span className="pt-0.5">
-                    點擊右上角 <strong>「新增」</strong>，桌面即刻多咗 PairMaster 圖示啦 💖
+                  <span className="pt-0.5 inline-flex items-center flex-wrap gap-1">
+                    點擊右上角 <strong>「新增」</strong>，桌面即刻多咗 PairMaster 圖示啦 <CandySticker symbol="💖" className="w-4 h-4" />
                   </span>
                 </li>
               </ol>

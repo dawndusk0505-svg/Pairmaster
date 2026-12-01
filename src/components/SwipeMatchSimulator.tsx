@@ -4,6 +4,7 @@ import { Heart, X, Star, MessageCircle, Send, RotateCcw, MapPin, Sparkles, Trash
 import { SWIPE_PROFILES, SwipeProfile } from '../data/socialAndFortune';
 import { soundFx } from '../utils/audio';
 import { useFirebase } from '../contexts/FirebaseContext';
+import { CandySticker, CandyText } from './CandyStickers';
 
 interface Message {
   id: string;
@@ -290,7 +291,10 @@ export const SwipeMatchSimulator: React.FC = () => {
     <div className="max-w-md mx-auto px-4 py-6 space-y-5">
       {/* Top Banner */}
       <div className="text-center space-y-1">
-        <h2 className="text-2xl font-black text-pink-600 tracking-tight">心動卡片配對 💖</h2>
+        <h2 className="text-2xl font-black text-pink-600 tracking-tight flex items-center justify-center gap-1.5">
+          <span>心動卡片配對</span>
+          <CandySticker symbol="💖" className="w-6 h-6" />
+        </h2>
         <p className="text-xs text-slate-500 font-bold">
           左右拖曳卡片或點擊按鈕探索心靈夥伴（配對與對話自動保存）
         </p>
@@ -300,8 +304,9 @@ export const SwipeMatchSimulator: React.FC = () => {
       {matchedList.length > 0 && (
         <div className="bg-white/85 border border-pink-200 rounded-2xl p-3 space-y-2 shadow-xs">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-black text-pink-600">
-              💌 已配對心動好友 ({matchedList.length})
+            <span className="text-xs font-black text-pink-600 inline-flex items-center gap-1">
+              <CandySticker symbol="💌" className="w-4 h-4" />
+              <span>已配對心動好友 ({matchedList.length})</span>
             </span>
             <button
               type="button"
@@ -321,7 +326,7 @@ export const SwipeMatchSimulator: React.FC = () => {
                 onClick={() => handleOpenChat(p)}
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 transition-colors shrink-0 cursor-pointer"
               >
-                <span className="text-base">{p.avatarEmoji}</span>
+                <CandySticker symbol={p.avatarEmoji} className="w-5 h-5" />
                 <span className="text-xs font-bold text-slate-700">{p.name.split(' ')[0]}</span>
               </button>
             ))}
@@ -351,8 +356,9 @@ export const SwipeMatchSimulator: React.FC = () => {
             }`}
           >
             {dragOffset.x > 40 && (
-              <div className="absolute top-6 left-6 z-20 px-3 py-1 border-2 border-pink-500 text-pink-600 font-black text-sm rounded-xl rotate-[-12deg] bg-white/90 pointer-events-none">
-                LIKE 💖
+              <div className="absolute top-6 left-6 z-20 px-3 py-1 border-2 border-pink-500 text-pink-600 font-black text-sm rounded-xl rotate-[-12deg] bg-white/90 pointer-events-none flex items-center gap-1">
+                <span>LIKE</span>
+                <CandySticker symbol="💖" className="w-4 h-4" />
               </div>
             )}
             {dragOffset.x < -40 && (
@@ -387,13 +393,13 @@ export const SwipeMatchSimulator: React.FC = () => {
 
             <div className="my-auto py-2">
               <div className="w-full aspect-[4/3] rounded-3xl bg-gradient-to-br from-pink-100/80 via-rose-50 to-pink-50 border border-pink-200 flex flex-col items-center justify-center p-5 text-center space-y-2.5 relative overflow-hidden shadow-inner">
-                <div className="w-20 h-20 rounded-3xl bg-white border-2 border-pink-300 flex items-center justify-center text-4xl shadow-md shadow-pink-100">
-                  {currentProfile.avatarEmoji}
+                <div className="w-20 h-20 rounded-3xl bg-white border-2 border-pink-300 flex items-center justify-center shadow-md shadow-pink-100">
+                  <CandySticker symbol={currentProfile.avatarEmoji} className="w-12 h-12" />
                 </div>
                 <div>
                   <span className="text-xs text-pink-600 font-black block">{currentProfile.occupation}</span>
                   <p className="text-xs text-slate-600 mt-1.5 leading-relaxed font-bold italic line-clamp-3">
-                    「{currentProfile.bio}」
+                    「<CandyText text={currentProfile.bio} />」
                   </p>
                 </div>
               </div>
@@ -412,8 +418,8 @@ export const SwipeMatchSimulator: React.FC = () => {
           </div>
         ) : (
           <div className="h-full bg-white border-2 border-pink-200 rounded-3xl p-8 shadow-xl shadow-pink-100 flex flex-col items-center justify-center text-center space-y-4">
-            <div className="w-16 h-16 rounded-3xl bg-pink-100 border border-pink-200 flex items-center justify-center text-3xl shadow-xs">
-              💌
+            <div className="w-16 h-16 rounded-3xl bg-pink-100 border border-pink-200 flex items-center justify-center shadow-xs">
+              <CandySticker symbol="💌" className="w-9 h-9" />
             </div>
             <div className="space-y-1">
               <h3 className="text-lg font-black text-slate-900">這一輪的卡片已瀏覽完畢～</h3>
@@ -472,8 +478,9 @@ export const SwipeMatchSimulator: React.FC = () => {
       {matchedProfile && !showChatModal && (
         <div className="fixed inset-0 z-50 bg-pink-950/40 backdrop-blur-md flex items-center justify-center p-4">
           <div className="bg-white border-2 border-pink-300 rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center space-y-6 shadow-2xl animate-in zoom-in-95 duration-200">
-            <span className="text-xs font-black text-pink-600 tracking-wider">
-              IT'S A MUTUAL MATCH! 🌸
+            <span className="text-xs font-black text-pink-600 tracking-wider inline-flex items-center justify-center gap-1">
+              <span>IT'S A MUTUAL MATCH!</span>
+              <CandySticker symbol="🌸" className="w-4 h-4" />
             </span>
 
             <div className="space-y-1">
@@ -486,14 +493,14 @@ export const SwipeMatchSimulator: React.FC = () => {
             </div>
 
             <div className="flex items-center justify-center gap-3">
-              <div className="w-20 h-20 rounded-3xl bg-pink-100 border-2 border-pink-300 flex items-center justify-center text-3xl shadow-sm">
-                🌸
+              <div className="w-20 h-20 rounded-3xl bg-pink-100 border-2 border-pink-300 flex items-center justify-center shadow-sm">
+                <CandySticker symbol="🌸" className="w-11 h-11" />
               </div>
-              <div className="text-rose-500 text-2xl font-bold animate-pulse">
-                ♥
+              <div className="animate-pulse flex items-center justify-center">
+                <CandySticker symbol="💖" className="w-7 h-7" />
               </div>
-              <div className="w-20 h-20 rounded-3xl bg-rose-100 border-2 border-rose-300 flex items-center justify-center text-3xl shadow-sm">
-                {matchedProfile.avatarEmoji}
+              <div className="w-20 h-20 rounded-3xl bg-rose-100 border-2 border-rose-300 flex items-center justify-center shadow-sm">
+                <CandySticker symbol={matchedProfile.avatarEmoji} className="w-11 h-11" />
               </div>
             </div>
 
@@ -504,7 +511,8 @@ export const SwipeMatchSimulator: React.FC = () => {
                 className="w-full py-3 px-4 text-sm font-black text-white bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 rounded-2xl transition-all shadow-md shadow-pink-200 flex items-center justify-center gap-2 cursor-pointer active:scale-95"
               >
                 <MessageCircle className="w-4 h-4" />
-                <span>立即開啟對話破冰 💬</span>
+                <span>立即開啟對話破冰</span>
+                <CandySticker symbol="💬" className="w-4 h-4" />
               </button>
 
               <button
@@ -525,8 +533,8 @@ export const SwipeMatchSimulator: React.FC = () => {
           <div className="bg-white border-2 border-pink-300 rounded-3xl max-w-md w-full h-[520px] flex flex-col shadow-2xl overflow-hidden">
             <div className="px-5 py-4 border-b border-pink-100 bg-pink-50/70 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-white border border-pink-200 flex items-center justify-center text-xl shadow-xs">
-                  {matchedProfile.avatarEmoji}
+                <div className="w-10 h-10 rounded-2xl bg-white border border-pink-200 flex items-center justify-center shadow-xs">
+                  <CandySticker symbol={matchedProfile.avatarEmoji} className="w-6 h-6" />
                 </div>
                 <div>
                   <h4 className="text-sm font-black text-slate-900">{matchedProfile.name}</h4>
@@ -562,7 +570,7 @@ export const SwipeMatchSimulator: React.FC = () => {
                         : 'bg-white text-slate-800 rounded-tl-none border border-pink-200'
                     }`}
                   >
-                    <p>{m.text}</p>
+                    <p><CandyText text={m.text} /></p>
                     <span
                       className={`text-[9px] block text-right mt-1 ${
                         m.sender === 'user' ? 'text-pink-100' : 'text-slate-400'
@@ -585,7 +593,7 @@ export const SwipeMatchSimulator: React.FC = () => {
                     onClick={() => handleSendMessage(c.text)}
                     className="text-[11px] font-bold px-3 py-1 rounded-xl bg-white hover:bg-pink-100 text-pink-700 border border-pink-200 whitespace-nowrap cursor-pointer transition-colors shadow-xs"
                   >
-                    {c.text}
+                    <CandyText text={c.text} />
                   </button>
                 ))}
               </div>

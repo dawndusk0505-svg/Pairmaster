@@ -18,6 +18,7 @@ import {
 } from '../data/spiritPairings';
 import { useKingdomProgress } from '../hooks/useKingdomProgress';
 import { soundFx } from '../utils/audio';
+import { CandySticker } from './CandyStickers';
 
 type FilterTab = 'all' | 'spirits' | 'props' | 'cp';
 
@@ -88,7 +89,10 @@ export const SpiritCollectionWall: React.FC = () => {
             <Sparkles className="w-4 h-4 text-amber-500" />
             <span>MIRACLE SPIRIT GALLERY · 36 款精靈與魔法用具</span>
           </div>
-          <h2 className="text-2xl font-black text-slate-900">✨ 星幣精靈閃卡圖鑑牆</h2>
+          <h2 className="text-2xl font-black text-slate-900 flex items-center gap-2">
+            <CandySticker symbol="✨" className="w-6 h-6" />
+            <span>星幣精靈閃卡圖鑑牆</span>
+          </h2>
           <p className="text-xs sm:text-sm font-bold text-slate-600">
             玩遍 7 款王國遊戲即可賺取星幣！抽齊 25 位糖果精靈、11 款魔法用具與 11 組命定 CP 徽章～
           </p>
@@ -120,8 +124,9 @@ export const SpiritCollectionWall: React.FC = () => {
       </div>
 
       {coinFeedback && (
-        <div className="bg-rose-50 border border-rose-300 rounded-2xl px-4 py-2.5 text-xs font-black text-rose-700 text-center">
-          ⚠️ {coinFeedback}
+        <div className="bg-rose-50 border border-rose-300 rounded-2xl px-4 py-2.5 text-xs font-black text-rose-700 text-center flex items-center justify-center gap-1.5">
+          <CandySticker symbol="⚠️" className="w-4 h-4" />
+          <span>{coinFeedback}</span>
         </div>
       )}
 
@@ -142,16 +147,20 @@ export const SpiritCollectionWall: React.FC = () => {
             )}
             <div>
               <span
-                className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
+                className={`px-2 py-0.5 rounded-md text-[10px] font-black inline-flex items-center gap-1 ${
                   gachaResult.isNew
                     ? 'bg-emerald-500 text-white'
                     : 'bg-amber-100 text-amber-800'
                 }`}
               >
-                {gachaResult.isNew ? '✨ NEW! 成功解鎖新閃卡' : `重覆精靈 · 退回 +${gachaResult.refundCoins} 星幣`}
+                {gachaResult.isNew && <CandySticker symbol="✨" className="w-3 h-3" />}
+                <span>
+                  {gachaResult.isNew ? 'NEW! 成功解鎖新閃卡' : `重覆精靈 · 退回 +${gachaResult.refundCoins} 星幣`}
+                </span>
               </span>
-              <h3 className="text-base font-black text-slate-900 mt-1">
-                {gachaResult.item.symbol} {gachaResult.item.name}
+              <h3 className="text-base font-black text-slate-900 mt-1 flex items-center gap-1.5">
+                <CandySticker symbol={gachaResult.item.symbol} className="w-5 h-5" />
+                <span>{gachaResult.item.name}</span>
               </h3>
               <p className="text-xs font-bold text-pink-600">
                 {SPIRIT_LORE_MAP[gachaResult.item.id]?.quote}
@@ -198,9 +207,15 @@ export const SpiritCollectionWall: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
-          <span>🏰 最高爬塔：第 {progress.bestTowerFloor} 層</span>
+          <span className="inline-flex items-center gap-1">
+            <CandySticker symbol="🏰" className="w-4 h-4" />
+            <span>最高爬塔：第 {progress.bestTowerFloor} 層</span>
+          </span>
           <span>·</span>
-          <span>🫧 合成最高：第 {progress.mergedMaxTier + 1} 階</span>
+          <span className="inline-flex items-center gap-1">
+            <CandySticker symbol="🫧" className="w-4 h-4" />
+            <span>合成最高：第 {progress.mergedMaxTier + 1} 階</span>
+          </span>
         </div>
       </div>
 
@@ -315,8 +330,9 @@ export const SpiritCollectionWall: React.FC = () => {
                     {rarity === 'SSR' ? <Crown className="w-2.5 h-2.5 inline mr-0.5" /> : null}
                     {rarity}
                   </span>
-                  <span className="text-[10px] font-bold text-slate-400">
-                    {unlocked ? '✨ 已擁有' : '未解鎖'}
+                  <span className="text-[10px] font-bold text-slate-400 inline-flex items-center gap-0.5">
+                    {unlocked && <CandySticker symbol="✨" className="w-3 h-3" />}
+                    <span>{unlocked ? '已擁有' : '未解鎖'}</span>
                   </span>
                 </div>
 
@@ -333,7 +349,7 @@ export const SpiritCollectionWall: React.FC = () => {
                       }`}
                     />
                   ) : (
-                    <span className="text-4xl">{item.symbol}</span>
+                    <CandySticker symbol={item.symbol} className="w-16 h-16" />
                   )}
                   <div className="absolute inset-0 z-10" aria-hidden="true" />
                   {!unlocked && (
@@ -346,8 +362,9 @@ export const SpiritCollectionWall: React.FC = () => {
                 </div>
 
                 <div className="text-center space-y-1">
-                  <p className="text-xs font-black text-slate-900 truncate">
-                    {item.symbol} {item.name}
+                  <p className="text-xs font-black text-slate-900 truncate flex items-center justify-center gap-1">
+                    <CandySticker symbol={item.symbol} className="w-3.5 h-3.5" />
+                    <span className="truncate">{item.name}</span>
                   </p>
                   <p className="text-[10px] font-bold text-pink-500 truncate">
                     {lore?.title || item.category}

@@ -1,9 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import {
   User,
+  getRedirectResult,
   onAuthStateChanged,
   signInAnonymously,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from 'firebase/auth';
 import {
@@ -48,6 +50,24 @@ export const SPIRIT_CHARACTER_OPTIONS = CANDY_SPIRIT_ITEMS.map((item) => ({
 
 function isSuperAdminEmail(email: string | null | undefined): boolean {
   return (email ?? '').trim().toLowerCase() === SUPER_ADMIN_EMAIL;
+}
+
+function isEmbeddedInAppBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /MicroMessenger|Line\/|FBAN|FBAV|Instagram|Threads/i.test(navigator.userAgent || '');
+}
+
+function isTransientFirestoreError(error: unknown): boolean {
+  const code = (error as { code?: string })?.code || '';
+  const msg = (error instanceof Error ? error.message : String(error)).toLowerCase();
+  return (
+    code === 'unavailable' ||
+    code === 'aborted' ||
+    code === 'deadline-exceeded' ||
+    msg.includes('client is offline') ||
+    msg.includes('unavailable') ||
+    msg.includes('network')
+  );
 }
 
 export function getHongKongDateString(date: Date = new Date()): string {
@@ -540,13 +560,30 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const clearCloudError = useCallback(() => setCloudError(null), []);
 
   const reportFriendlyError = useCallback((err: unknown) => {
+    const code = (err as { code?: string })?.code || '';
     const msg = err instanceof Error ? err.message : String(err);
-    if (msg.includes('Quota exceeded')) {
+    if (msg.includes('Quota exceeded') || code === 'resource-exhausted') {
       setCloudError('今日 Firebase 免費讀寫額度已達上限，明日會自動重設；本地遊戲依然可正常遊玩！');
-    } else if (msg.includes('popup-closed-by-user') || msg.includes('cancelled-popup-request')) {
+    } else if (
+      code === 'auth/popup-closed-by-user' ||
+      code === 'auth/cancelled-popup-request' ||
+      msg.includes('popup-closed-by-user') ||
+      msg.includes('cancelled-popup-request')
+    ) {
       // User closed login popup intentionally, no noisy alert needed
-    } else if (msg.includes('popup-blocked')) {
-      setCloudError('瀏覽器攔截了 Google 登入視窗，請允許彈出視窗後再試一次。');
+    } else if (code === 'auth/disallowed-useragent' || msg.includes('disallowed-useragent')) {
+      setCloudError(
+        '偵測到你正在 App 內建瀏覽器瀏覽（例如 IG / Threads / Facebook / LINE），Google 不允許於內建視窗登入，請按右上／右下「⋯」選擇『以 Safari／Chrome 開啟』即可順利登入！'
+      );
+    } else if (
+      code === 'auth/operation-not-supported-in-this-environment' ||
+      msg.includes('operation-not-supported-in-this-environment')
+    ) {
+      setCloudError('目前瀏覽器環境不支援彈出式登入，請改用 Safari、Chrome 或系統預設瀏覽器開啟本頁。');
+    } else if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+      setCloudError('此網址尚未加入 Google 登入授權網域，請改由正式網址 pairmaster-candy.pages.dev 登入。');
+    } else if (code === 'auth/popup-blocked' || msg.includes('popup-blocked')) {
+      setCloudError('瀏覽器攔截了 Google 登入視窗，請允許彈出視窗或改以系統瀏覽器開啟後再試一次。');
     } else if (
       msg.includes('client is offline') ||
       msg.includes('unavailable') ||
@@ -761,11 +798,19 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setRawNotices(list);
       },
       (error) => {
-        handleFirestoreError(error, OperationType.LIST, noticesPath);
+        if (isTransientFirestoreError(error)) {
+          reportFriendlyError(error);
+          return;
+        }
+        try {
+          handleFirestoreError(error, OperationType.LIST, noticesPath);
+        } catch {
+          reportFriendlyError(error);
+        }
       }
     );
     return () => unsub();
-  }, []);
+  }, [reportFriendlyError]);
 
   // Public listener for shared global leaderboard (visible to all visitors & logged-in players)
   useEffect(() => {
@@ -801,7 +846,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       },
       (error) => {
         setLeaderboardLoading(false);
-        setLeaderboardError('暫時未能讀取雲端全服榜，請檢查網絡或稍後再試。');
+        setLeaderboardError('暫時未能讀取雲端排行榜，請檢查網絡或稍後再試。');
         try {
           handleFirestoreError(error, OperationType.LIST, lbPath);
         } catch {
@@ -845,6 +890,20 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [todayHkDate]);
 
   useEffect(() => {
+    void getRedirectResult(auth)
+      .then(async (result) => {
+        if (result?.user && !result.user.isAnonymous) {
+          if (!result.user.emailVerified) {
+            setCloudError('您的 Google 帳號電郵尚未完成驗證，暫時無法寫入雲端存檔。');
+          } else {
+            await ensureUserProfile(result.user);
+          }
+        }
+      })
+      .catch((err) => {
+        reportFriendlyError(err);
+      });
+
     const unsub = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setAuthReady(true);
@@ -904,7 +963,9 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Public time-gated fetch for pre-scheduled notices matching todayHkDate
   useEffect(() => {
     let cancelled = false;
-    const loadScheduledToday = async (noticeType: 'birthday' | 'confession') => {
+    const retryTimers: number[] = [];
+
+    const loadScheduledToday = async (noticeType: 'birthday' | 'confession', attempt = 0) => {
       const slotId = `${noticeType}_${todayHkDate}`;
       try {
         const snap = await getDoc(doc(db, 'scheduledNotices', slotId));
@@ -930,9 +991,20 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (noticeType === 'birthday') setTodayScheduledBirthday(null);
         else setTodayScheduledConfession(null);
       } catch {
-        if (!cancelled) {
-          if (noticeType === 'birthday') setTodayScheduledBirthday(null);
-          else setTodayScheduledConfession(null);
+        if (cancelled) return;
+        if (noticeType === 'birthday') setTodayScheduledBirthday(null);
+        else setTodayScheduledConfession(null);
+
+        // If client clock rolled past HK midnight a few seconds ahead of server request.time,
+        // retry briefly when the slot is already marked as booked.
+        if (attempt < 2 && bookedSlotIds.includes(slotId)) {
+          const delayMs = attempt === 0 ? 5000 : 15000;
+          const tId = window.setTimeout(() => {
+            if (!cancelled) {
+              void loadScheduledToday(noticeType, attempt + 1);
+            }
+          }, delayMs);
+          retryTimers.push(tId);
         }
       }
     };
@@ -941,6 +1013,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     void loadScheduledToday('confession');
     return () => {
       cancelled = true;
+      retryTimers.forEach((id) => window.clearTimeout(id));
     };
   }, [todayHkDate, bookedSlotIds]);
 
@@ -1297,7 +1370,15 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setScoresMap(nextMap);
       },
       (error) => {
-        handleFirestoreError(error, OperationType.LIST, scoresPath);
+        if (isTransientFirestoreError(error)) {
+          reportFriendlyError(error);
+          return;
+        }
+        try {
+          handleFirestoreError(error, OperationType.LIST, scoresPath);
+        } catch {
+          reportFriendlyError(error);
+        }
       }
     );
 
@@ -1330,7 +1411,15 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
       },
       (error) => {
-        handleFirestoreError(error, OperationType.LIST, customThemePath);
+        if (isTransientFirestoreError(error)) {
+          reportFriendlyError(error);
+          return;
+        }
+        try {
+          handleFirestoreError(error, OperationType.LIST, customThemePath);
+        } catch {
+          reportFriendlyError(error);
+        }
       }
     );
 
@@ -1365,7 +1454,15 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setCompatibilityLogs(list);
       },
       (error) => {
-        handleFirestoreError(error, OperationType.LIST, logsPath);
+        if (isTransientFirestoreError(error)) {
+          reportFriendlyError(error);
+          return;
+        }
+        try {
+          handleFirestoreError(error, OperationType.LIST, logsPath);
+        } catch {
+          reportFriendlyError(error);
+        }
       }
     );
 
@@ -1374,11 +1471,18 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       unsubThemes();
       unsubLogs();
     };
-  }, [authReady, user]);
+  }, [authReady, user, reportFriendlyError]);
 
   const signInWithGoogle = useCallback(async () => {
     setIsAuthBusy(true);
     setCloudError(null);
+    if (isEmbeddedInAppBrowser()) {
+      setCloudError(
+        '偵測到你正在 App 內建瀏覽器瀏覽（例如 IG / Threads / Facebook / LINE），Google 不允許於內建視窗登入，請按右上／右下「⋯」選擇『以 Safari／Chrome 開啟』即可順利登入！'
+      );
+      setIsAuthBusy(false);
+      return;
+    }
     try {
       const cred = await signInWithPopup(auth, googleProvider);
       if (cred.user && !cred.user.emailVerified) {
@@ -1387,7 +1491,20 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         await ensureUserProfile(cred.user);
       }
     } catch (err) {
-      reportFriendlyError(err);
+      const code = (err as { code?: string })?.code || '';
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          reportFriendlyError(redirectErr);
+        }
+      } else {
+        reportFriendlyError(err);
+      }
     } finally {
       setIsAuthBusy(false);
     }

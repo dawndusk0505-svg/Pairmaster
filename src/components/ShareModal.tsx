@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import QRCode from 'qrcode';
 import { X, Copy, Check, QrCode, Smartphone, ExternalLink, Link2, Megaphone, ShieldCheck } from 'lucide-react';
 import { soundFx } from '../utils/audio';
+import { copyTextToClipboard } from '../utils/clipboard';
 import { useFirebase } from '../contexts/FirebaseContext';
+import { CandySticker, CandyText } from './CandyStickers';
 
 interface ShareModalProps {
   isOpen: boolean;
@@ -68,12 +70,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({ isOpen, onClose, appUrl 
 
   const copyText = async (key: string, text: string) => {
     soundFx.playClick();
-    try {
-      await navigator.clipboard.writeText(text);
+    const ok = await copyTextToClipboard(text);
+    if (ok) {
       setCopiedKey(key);
       setTimeout(() => setCopiedKey(null), 2000);
-    } catch {
-      // ignore
     }
   };
 
@@ -119,9 +119,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({ isOpen, onClose, appUrl 
 💘 心動滑卡破冰（真實左右滑動＋保留好友聊天室紀錄）
 ☀️ 每日開運幸運籤卡盲盒 ＋ 專屬精靈頭像＆7大遊戲雲端排行榜
 
-🎁 每日全服置頂特別企劃（每日各精選 1 則 · 午夜自動撤下）：
-🎂【置頂生日祝福欄】七彩閃燈主角框 ＋ 主角寫真放大 ＋ 全服送祝福＆即播《Happy Birthday》生日歌！
-💌【每日表白告示板】可匿名「唔知邊個(unknown)」＋ 附帶紀念相片，幫你全服置頂傳情 🤫
+🎁 每日置頂特別企劃（每日各精選 1 則 · 午夜自動撤下）：
+🎂【置頂生日祝福欄】七彩閃燈主角框 ＋ 主角寫真放大 ＋ 送上生日祝福＆即播《Happy Birthday》生日歌！
+💌【每日表白告示板】可匿名「唔知邊個(unknown)」＋ 附帶紀念相片，幫你首頁置頂傳情 🤫
 
 立即開玩（手機可加到主畫面變 App）👇
 ${activeUrl}
@@ -147,13 +147,13 @@ ${activeUrl}
 💘 心動滑卡破冰：真實左右滑卡配對 ＋ 保留多輪好友聊天紀錄
 ☀️ 每日幸運籤卡：每日開運顏色、幸運美食與精靈能量盲盒
 
-🎁 每日全服置頂特別企劃（每日限定各 1 則 · 過午夜 12 點自動撤下）：
+🎁 每日置頂特別企劃（每日限定各 1 則 · 過午夜 12 點自動撤下）：
 ━━━━━━━━━━━━
-🎂【生日祝福欄示範】（七彩閃燈主角框 · 附主角寫真放大 ＋ 全服送祝福計數 ＋ 生日快樂歌！）
+🎂【生日祝福欄示範】（七彩閃燈主角框 · 附主角寫真放大 ＋ 送上生日祝福 ＋ 生日快樂歌！）
 👑 祝「小櫻」生日快樂！｜來自：糖果好友團
-💬「祝今日全場主角生日快樂！願你日日甜美開心，場場破紀錄！🎈💖」
+💬「祝今日主角生日快樂！願你日日甜美開心，場場破紀錄！🎈💖」
 ━━━━━━━━━━━━
-💌【表白告示板示範】（每日限定 1 則 · 可實名或匿名 ＋ 附紀念相片放大 ＋ 全服應援！）
+💌【表白告示板示範】（每日限定 1 則 · 可實名或匿名 ＋ 附紀念相片放大 ＋ 甜蜜應援！）
 💕 致：成日同我一齊玩配對嘅你｜告白人：唔知邊個(unknown)
 💬「其實每次同你測 MBTI 同星座合盤我都偷偷 cap 低咗圖，好鍾意同你一齊玩嘅感覺 💕🌹」
 ━━━━━━━━━━━━
@@ -173,8 +173,9 @@ ${activeUrl}
               {effectiveTab === 'url' ? <QrCode className="w-4 h-4" /> : <Megaphone className="w-4 h-4" />}
             </div>
             <div>
-              <h3 className="text-base font-black text-slate-900">
-                {isAdmin ? '分享與社群宣傳包 🌸' : '分享專屬網址與 QR 🌸'}
+              <h3 className="text-base font-black text-slate-900 flex items-center gap-1.5">
+                <span>{isAdmin ? '分享與社群宣傳包' : '分享專屬網址與 QR'}</span>
+                <CandySticker symbol="🌸" className="w-4 h-4" />
               </h3>
               <span className="text-xs text-pink-500 font-mono font-bold">
                 {isAdmin ? 'SHARE, QR & SOCIAL PROMO' : 'SHARE & QR CODE'}
@@ -260,8 +261,9 @@ ${activeUrl}
                     朋友唔需要手動輸入長網址，只要開啟手機相機掃描 QR Code，就可以即時進入遊戲！
                   </p>
                   {customShortUrl.trim() && (
-                    <span className="inline-block px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-700 text-[10px] font-black">
-                      ✅ 已自動套用你設定嘅短網址
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-700 text-[10px] font-black">
+                      <CandySticker symbol="✅" className="w-3.5 h-3.5" />
+                      <span>已自動套用你設定嘅短網址</span>
                     </span>
                   )}
                 </div>
@@ -304,8 +306,12 @@ ${activeUrl}
                   </button>
                 </div>
                 {isLongCloudRunUrl && (
-                  <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
-                    💡 目前偵測到預覽網域，建議下方貼上你嘅專屬短網址或 <span className="font-mono text-pink-600">pairmaster-candy.pages.dev</span> 同步更新 QR Code！
+                  <p className="text-[11px] text-slate-500 font-medium leading-relaxed flex flex-wrap items-center gap-1">
+                    <CandySticker symbol="💡" className="w-3.5 h-3.5" />
+                    <span>
+                      目前偵測到預覽網域，建議下方貼上你嘅專屬短網址或{' '}
+                      <span className="font-mono text-pink-600">pairmaster-candy.pages.dev</span> 同步更新 QR Code！
+                    </span>
                   </p>
                 )}
               </div>
@@ -388,8 +394,9 @@ ${activeUrl}
               {/* Threads / IG Story Copy */}
               <div className="bg-pink-50/70 border border-pink-200 rounded-2xl p-3.5 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-black text-pink-700">
-                    🧵 Threads ／ IG 精簡吸睛版（含生日、表白、MBTI）
+                  <span className="text-xs font-black text-pink-700 inline-flex items-center gap-1">
+                    <CandySticker symbol="🧵" className="w-4 h-4" />
+                    <span>Threads ／ IG 精簡吸睛版（含生日、表白、MBTI）</span>
                   </span>
                   <button
                     type="button"
@@ -410,15 +417,16 @@ ${activeUrl}
                   </button>
                 </div>
                 <pre className="text-[11px] text-slate-700 font-sans whitespace-pre-wrap bg-white border border-pink-100 rounded-xl p-3 leading-relaxed">
-                  {threadsShortCopy}
+                  <CandyText text={threadsShortCopy} />
                 </pre>
               </div>
 
               {/* FB / IG Detailed Post with Demo Examples */}
               <div className="bg-rose-50/70 border border-rose-200 rounded-2xl p-3.5 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-black text-rose-700">
-                    📘 FB ／ IG 完整介紹版（連生日＆表白示範例子）
+                  <span className="text-xs font-black text-rose-700 inline-flex items-center gap-1">
+                    <CandySticker symbol="📘" className="w-4 h-4" />
+                    <span>FB ／ IG 完整介紹版（連生日＆表白示範例子）</span>
                   </span>
                   <button
                     type="button"
@@ -439,7 +447,7 @@ ${activeUrl}
                   </button>
                 </div>
                 <pre className="text-[11px] text-slate-700 font-sans whitespace-pre-wrap bg-white border border-rose-100 rounded-xl p-3 leading-relaxed">
-                  {fbIgFullCopy}
+                  <CandyText text={fbIgFullCopy} />
                 </pre>
               </div>
             </div>
@@ -452,9 +460,10 @@ ${activeUrl}
             soundFx.playClick();
             onClose();
           }}
-          className="w-full py-2.5 text-xs font-black text-slate-600 bg-slate-100 hover:bg-pink-100 hover:text-pink-700 rounded-2xl transition-colors cursor-pointer shrink-0"
+          className="w-full py-2.5 text-xs font-black text-slate-600 bg-slate-100 hover:bg-pink-100 hover:text-pink-700 rounded-2xl transition-colors cursor-pointer shrink-0 flex items-center justify-center gap-1.5"
         >
-          返回遊戲 🌸
+          <span>返回遊戲</span>
+          <CandySticker symbol="🌸" className="w-4 h-4" />
         </button>
       </div>
     </div>

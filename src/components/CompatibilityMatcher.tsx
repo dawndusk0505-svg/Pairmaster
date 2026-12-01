@@ -27,6 +27,7 @@ import { MbtiFinderModal } from './MbtiFinderModal';
 import { soundFx } from '../utils/audio';
 import { useFirebase } from '../contexts/FirebaseContext';
 import constellationImg from '../assets/images/couple_destiny_constellation_1794493181382.jpg';
+import { CandySticker } from './CandyStickers';
 
 const SAMPLE_NAMES = ['子晴', '柏翰', '芷妍', '宇軒', '思穎', '承佑', '沛恩', '浩然'];
 const RELATION_LABELS: Record<'love' | 'friend' | 'work' | 'creative', string> = {
@@ -82,6 +83,34 @@ function drawRoundedRect(
   ctx.lineTo(x, y + r);
   ctx.quadraticCurveTo(x, y, x + r, y);
   ctx.closePath();
+}
+
+function drawCanvasHeart(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, color: string) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, size * 0.35);
+  ctx.bezierCurveTo(-size * 0.55, -size * 0.2, -size * 0.5, -size * 0.75, 0, -size * 0.35);
+  ctx.bezierCurveTo(size * 0.5, -size * 0.75, size * 0.55, -size * 0.2, 0, size * 0.35);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawCanvasSparkle(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, color: string) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.quadraticCurveTo(r * 0.16, -r * 0.16, r, 0);
+  ctx.quadraticCurveTo(r * 0.16, r * 0.16, 0, r);
+  ctx.quadraticCurveTo(-r * 0.16, r * 0.16, -r, 0);
+  ctx.quadraticCurveTo(-r * 0.16, -r * 0.16, 0, -r);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 }
 
 export const CompatibilityMatcher: React.FC = () => {
@@ -345,11 +374,12 @@ export const CompatibilityMatcher: React.FC = () => {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#64748B';
     ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
-    ctx.fillText(
-      `${result.personA.name} (${result.personA.zodiac} · ${result.personA.mbti})  ♥  ${result.personB.name} (${result.personB.zodiac} · ${result.personB.mbti})`,
-      300,
-      174
-    );
+    const leftPairText = `${result.personA.name} (${result.personA.zodiac} · ${result.personA.mbti})`;
+    const rightPairText = `${result.personB.name} (${result.personB.zodiac} · ${result.personB.mbti})`;
+    ctx.fillText(leftPairText, 300, 174);
+    const leftPairW = ctx.measureText(leftPairText).width;
+    drawCanvasHeart(ctx, 300 + leftPairW + 16, 170, 14, '#EC4899');
+    ctx.fillText(rightPairText, 300 + leftPairW + 32, 174);
 
     ctx.fillStyle = '#DB2777';
     ctx.font = '900 32px system-ui, -apple-system, sans-serif';
@@ -392,9 +422,10 @@ export const CompatibilityMatcher: React.FC = () => {
     ctx.strokeStyle = '#FBCFE8';
     ctx.stroke();
 
+    drawCanvasSparkle(ctx, 86, 407, 8, '#EC4899');
     ctx.fillStyle = '#DB2777';
     ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
-    ctx.fillText('✨ 命定和鳴詩籤', 78, 412);
+    ctx.fillText('命定和鳴詩籤', 100, 412);
 
     ctx.fillStyle = '#1E293B';
     ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
@@ -448,8 +479,9 @@ export const CompatibilityMatcher: React.FC = () => {
       {/* Introduction Card */}
       <div className="relative rounded-3xl overflow-hidden border-2 border-pink-200 bg-gradient-to-r from-pink-100 via-rose-50 to-pink-50 p-6 sm:p-8 shadow-md shadow-pink-100">
         <div className="max-w-2xl space-y-2">
-          <span className="text-xs font-bold text-pink-600 tracking-wider">
-            🌸 星盤元素 × 生肖合盤 × MBTI 雙人深測
+          <span className="text-xs font-bold text-pink-600 tracking-wider inline-flex items-center gap-1.5">
+            <CandySticker symbol="🌸" className="w-4 h-4" />
+            <span>星盤元素 × 生肖合盤 × MBTI 雙人深測</span>
           </span>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
             雙人契合度 · 星盤與心理深測
@@ -688,7 +720,8 @@ export const CompatibilityMatcher: React.FC = () => {
             className="w-full sm:w-auto px-7 py-3 text-sm font-black text-white bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 rounded-2xl transition-all shadow-md shadow-pink-200 flex items-center justify-center gap-2 cursor-pointer active:scale-95"
           >
             <Sparkles className="w-4 h-4" />
-            <span>開始合盤測算 🌸</span>
+            <span>開始合盤測算</span>
+            <CandySticker symbol="🌸" className="w-4 h-4" />
           </button>
         </div>
       </form>
@@ -716,7 +749,7 @@ export const CompatibilityMatcher: React.FC = () => {
           <div className="space-y-1.5 text-center md:text-left flex-1">
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs text-slate-500 font-bold">
               <span>{result.personA.name} ({result.personA.zodiac} · {result.personA.mbti})</span>
-              <span className="text-rose-500 font-black">♥</span>
+              <CandySticker symbol="💖" className="w-4 h-4" />
               <span>{result.personB.name} ({result.personB.zodiac} · {result.personB.mbti})</span>
             </div>
             <h2 className="text-2xl font-black text-pink-600 tracking-tight">
@@ -937,8 +970,10 @@ export const CompatibilityMatcher: React.FC = () => {
                 className="p-3.5 rounded-2xl bg-pink-50/60 border border-pink-200 flex items-center justify-between gap-3"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <div className="text-xs font-black text-slate-800 truncate">
-                    {log.personAName} ({log.personAMbti}) ♥ {log.personBName} ({log.personBMbti})
+                  <div className="text-xs font-black text-slate-800 truncate flex items-center gap-1">
+                    <span className="truncate">{log.personAName} ({log.personAMbti})</span>
+                    <CandySticker symbol="💖" className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{log.personBName} ({log.personBMbti})</span>
                   </div>
                   <div className="text-[11px] font-bold text-pink-600 flex items-center gap-1.5 truncate">
                     <span>{RELATION_LABELS[log.relationType] || '合盤'}</span>

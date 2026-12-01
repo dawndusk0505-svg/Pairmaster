@@ -19,6 +19,7 @@ import { seededShuffle } from '../../utils/seededRandom';
 import { soundFx } from '../../utils/audio';
 import { useFirebase } from '../../contexts/FirebaseContext';
 import { useKingdomProgress } from '../../hooks/useKingdomProgress';
+import { CandySticker } from '../CandyStickers';
 
 interface FriendDuelGameProps {
   isActiveTab?: boolean;
@@ -288,12 +289,11 @@ export const FriendDuelGame: React.FC<FriendDuelGameProps> = ({
     url.searchParams.set('challenger', gameDisplayName || '神秘糖果玩家');
     url.searchParams.set('targetScore', String(scoreRef.current > 0 ? scoreRef.current : highScore || 1400));
 
-    try {
-      await navigator.clipboard.writeText(url.toString());
+    const { copyTextToClipboard } = await import('../../utils/clipboard');
+    const ok = await copyTextToClipboard(url.toString());
+    if (ok) {
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2500);
-    } catch {
-      // ignore
     }
   };
 
@@ -341,14 +341,16 @@ export const FriendDuelGame: React.FC<FriendDuelGameProps> = ({
         {/* Live VS Race Meter */}
         <div className="bg-pink-50/70 border border-pink-200 rounded-2xl p-3 space-y-2">
           <div className="flex items-center justify-between text-xs font-black">
-            <span className="text-pink-600">
-              💖 我 ({gameDisplayName})：{score} 分 · 第 {roundIdx} 盤
+            <span className="text-pink-600 inline-flex items-center gap-1">
+              <CandySticker symbol="💖" className="w-4 h-4" />
+              <span>我 ({gameDisplayName})：{score} 分 · 第 {roundIdx} 盤</span>
             </span>
             <span className="text-rose-600 font-mono flex items-center gap-1">
               <Clock className="w-3.5 h-3.5" /> {timeLeft}s
             </span>
-            <span className="text-sky-700">
-              ⚔️ {challengerName ? `${challengerName} 戰書` : '王國守擂目標'}：{rivalTarget} 分
+            <span className="text-sky-700 inline-flex items-center gap-1">
+              <CandySticker symbol="⚔️" className="w-4 h-4" />
+              <span>{challengerName ? `${challengerName} 戰書` : '王國守擂目標'}：{rivalTarget} 分</span>
             </span>
           </div>
 
@@ -395,7 +397,7 @@ export const FriendDuelGame: React.FC<FriendDuelGameProps> = ({
                       className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border border-pink-100"
                     />
                   ) : (
-                    <span className="text-2xl">{card.item.symbol}</span>
+                    <CandySticker symbol={card.item.symbol} className="w-10 h-10" />
                   )}
                   <span className="text-[10px] font-black text-slate-700 truncate w-full text-center mt-0.5">
                     {card.item.name}
@@ -434,7 +436,7 @@ export const FriendDuelGame: React.FC<FriendDuelGameProps> = ({
 
         {isPaused && !isFinished && (
           <div className="absolute inset-0 z-25 rounded-3xl bg-pink-950/55 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center space-y-3">
-            <span className="text-4xl">⚔️</span>
+            <CandySticker symbol="⚔️" className="w-11 h-11" />
             <h3 className="text-xl font-black text-white">PK 對戰暫停中</h3>
             <p className="text-xs font-bold text-pink-100">卡牌已遮蓋，準備好再繼續搶分！</p>
             <button
@@ -452,7 +454,7 @@ export const FriendDuelGame: React.FC<FriendDuelGameProps> = ({
 
         {isFinished && (
           <div className="absolute inset-0 z-30 rounded-3xl bg-white/94 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center space-y-3 animate-in fade-in">
-            <span className="text-4xl">{score >= rivalTarget ? '🏆' : '⚔️'}</span>
+            <CandySticker symbol={score >= rivalTarget ? '🏆' : '⚔️'} className="w-11 h-11" />
             <h3 className="text-2xl font-black text-slate-900">
               {score >= rivalTarget ? 'PK 勝利！成功超越目標！' : '60 秒對戰結束！差少少就反超！'}
             </h3>
@@ -508,7 +510,7 @@ export const FriendDuelGame: React.FC<FriendDuelGameProps> = ({
         <div className="bg-sky-50/70 border border-sky-200 rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs font-bold">
           <span className="flex items-center gap-1.5 text-sky-900">
             <Trophy className="w-4 h-4 text-amber-500" />
-            全服 60 秒 PK 擂台主：<strong>{publicBest.displayName}</strong>
+            60 秒 PK 擂台主：<strong>{publicBest.displayName}</strong>
           </span>
           <span className="font-mono font-black text-rose-600">{publicBest.highScore} 分</span>
         </div>

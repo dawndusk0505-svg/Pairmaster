@@ -15,6 +15,7 @@ import { CANDY_SPIRIT_ITEMS, ThemeItem } from '../../data/matchThemes';
 import { soundFx } from '../../utils/audio';
 import { useFirebase } from '../../contexts/FirebaseContext';
 import { useKingdomProgress } from '../../hooks/useKingdomProgress';
+import { CandySticker } from '../CandyStickers';
 
 interface ConveyorRushGameProps {
   isActiveTab?: boolean;
@@ -246,10 +247,13 @@ export const ConveyorRushGame: React.FC<ConveyorRushGameProps> = ({
       <div className="bg-white/95 border border-pink-200 rounded-3xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
-            <span>🧁 奇蹟甜品屋：極速出餐輸送帶</span>
+            <CandySticker symbol="🧁" className="w-6 h-6" />
+            <span>奇蹟甜品屋：極速出餐輸送帶</span>
           </h2>
-          <p className="text-xs font-bold text-slate-500 mt-0.5">
-            按順序遞出最前排精靈顧客要嘅甜品與道具！每出滿 5 張單開啟 🔥 FEVER ×3（+2秒）！
+          <p className="text-xs font-bold text-slate-500 mt-0.5 flex flex-wrap items-center gap-0.5">
+            <span>按順序遞出最前排精靈顧客要嘅甜品與道具！每出滿 5 張單開啟</span>
+            <CandySticker symbol="🔥" className="w-4 h-4" />
+            <span>FEVER ×3（+2秒）！</span>
           </p>
         </div>
 
@@ -396,10 +400,10 @@ export const ConveyorRushGame: React.FC<ConveyorRushGameProps> = ({
                             className="w-8 h-8 rounded-lg object-cover"
                           />
                         ) : (
-                          <span>{item?.symbol}</span>
+                          <CandySticker symbol={item?.symbol || '🧁'} className="w-7 h-7" />
                         )}
-                        <span className="text-[9px] font-black text-slate-700 truncate w-full text-center">
-                          {done ? '✅' : item?.name.slice(0, 4)}
+                        <span className="text-[9px] font-black text-slate-700 truncate w-full text-center flex items-center justify-center">
+                          {done ? <CandySticker symbol="✅" className="w-3.5 h-3.5" /> : item?.name.slice(0, 4)}
                         </span>
                       </div>
                     );
@@ -412,12 +416,18 @@ export const ConveyorRushGame: React.FC<ConveyorRushGameProps> = ({
 
         {/* Counter Pad (12 clickable items) */}
         <div className="bg-white/95 border border-pink-200 rounded-2xl p-3 space-y-2">
-          <p className="text-[11px] font-black text-slate-600 text-center">
-            {activeOrder
-              ? `👇 快速點擊下方餐檯對應食材（目前需要：${
-                  ITEM_MAP.get(activeOrder.needIds[activeOrder.filledCount])?.name
-                }）`
-              : '準備接單...'}
+          <p className="text-[11px] font-black text-slate-600 flex items-center justify-center gap-1">
+            {activeOrder ? (
+              <>
+                <CandySticker symbol="👇" className="w-4 h-4" />
+                <span>
+                  快速點擊下方餐檯對應食材（目前需要：
+                  {ITEM_MAP.get(activeOrder.needIds[activeOrder.filledCount])?.name}）
+                </span>
+              </>
+            ) : (
+              '準備接單...'
+            )}
           </p>
           <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
             {MENU_ITEMS.map((item) => (
@@ -435,7 +445,7 @@ export const ConveyorRushGame: React.FC<ConveyorRushGameProps> = ({
                     className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover border border-pink-200 pointer-events-none"
                   />
                 ) : (
-                  <span className="text-2xl">{item.symbol}</span>
+                  <CandySticker symbol={item.symbol} className="w-9 h-9" />
                 )}
                 <span className="text-[10px] font-black text-slate-800 truncate w-full text-center">
                   {item.name}
@@ -460,7 +470,7 @@ export const ConveyorRushGame: React.FC<ConveyorRushGameProps> = ({
 
         {isFinished && (
           <div className="absolute inset-0 z-30 rounded-3xl bg-white/94 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center space-y-3 animate-in fade-in">
-            <span className="text-4xl">🧁</span>
+            <CandySticker symbol="🧁" className="w-11 h-11" />
             <h3 className="text-2xl font-black text-slate-900">45 秒極速收銀結算！</h3>
             <p className="text-3xl font-black font-mono text-emerald-600">{score} 分</p>
             <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
@@ -503,7 +513,7 @@ export const ConveyorRushGame: React.FC<ConveyorRushGameProps> = ({
         <div className="bg-amber-50/70 border border-amber-200 rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs font-bold">
           <span className="flex items-center gap-1.5 text-amber-800">
             <Trophy className="w-4 h-4 text-amber-500" />
-            全服最強甜品店長：<strong>{publicBest.displayName}</strong>
+            最強甜品店長：<strong>{publicBest.displayName}</strong>
           </span>
           <span className="font-mono font-black text-rose-600">{publicBest.highScore} 分</span>
         </div>

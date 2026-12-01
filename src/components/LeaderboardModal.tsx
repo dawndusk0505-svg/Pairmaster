@@ -24,6 +24,8 @@ import {
   formatDifficultyLabel,
 } from '../data/spiritPairings';
 import { soundFx } from '../utils/audio';
+import { copyTextToClipboard } from '../utils/clipboard';
+import { CandySticker } from './CandyStickers';
 
 interface LeaderboardModalProps {
   isOpen: boolean;
@@ -197,17 +199,20 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
   const [filterMode, setFilterMode] = useState<LeaderboardFilterMode>('all');
   const [filterDifficulty, setFilterDifficulty] = useState<string>('all');
   const [copiedUid, setCopiedUid] = useState(false);
+  const [photoError, setPhotoError] = useState(false);
 
   const handleCopyUid = async () => {
     if (!user?.uid) return;
-    try {
-      await navigator.clipboard.writeText(user.uid);
+    const ok = await copyTextToClipboard(user.uid);
+    if (ok) {
       setCopiedUid(true);
       setTimeout(() => setCopiedUid(false), 2000);
-    } catch {
-      // ignore clipboard failures
     }
   };
+
+  useEffect(() => {
+    setPhotoError(false);
+  }, [user?.photoURL]);
 
   useEffect(() => {
     if (isOpen) {
@@ -344,7 +349,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 <Cloud className="w-4 h-4 text-pink-500" />
               </h2>
               <p className="text-xs text-pink-500 font-bold">
-                按模式與難度分榜競技 · 查看你的實時全服排名
+                按模式與難度分榜競技 · 查看你的實時排名
               </p>
             </div>
           </div>
@@ -392,7 +397,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             }`}
           >
             <Crown className="w-3.5 h-3.5" />
-            <span>全服榮譽榜</span>
+            <span>榮譽排行榜</span>
           </button>
         </div>
 
@@ -408,11 +413,12 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                     referrerPolicy="no-referrer"
                     className="w-9 h-9 rounded-xl border border-pink-300 object-cover shrink-0"
                   />
-                ) : user.photoURL ? (
+                ) : user.photoURL && !photoError ? (
                   <img
                     src={user.photoURL}
                     alt={gameDisplayName}
                     referrerPolicy="no-referrer"
+                    onError={() => setPhotoError(true)}
                     className="w-9 h-9 rounded-xl border border-pink-300 object-cover shrink-0"
                   />
                 ) : (
@@ -627,8 +633,10 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                     {(rec.stars || rec.bestTimeSec !== undefined) && (
                       <div className="text-[10px] font-bold text-slate-500 flex items-center justify-end gap-1.5">
                         {rec.stars && (
-                          <span className="text-amber-400">
-                            {'★'.repeat(Math.min(3, Math.max(1, rec.stars)))}
+                          <span className="inline-flex items-center gap-0.5">
+                            {Array.from({ length: Math.min(3, Math.max(1, rec.stars)) }).map((_, sIdx) => (
+                              <CandySticker key={sIdx} symbol="🌟" className="w-3.5 h-3.5" />
+                            ))}
                           </span>
                         )}
                         {rec.bestTimeSec !== undefined && (
@@ -664,7 +672,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                   : '此分類暫時未有上榜紀錄'}
               </p>
               <p className="text-xs text-slate-500 font-medium">
-                快去完成一局，成為全服第一個登上此榜嘅冠軍啦！
+                快去完成一局，成為第一個登上此榜嘅冠軍啦！
               </p>
             </div>
           ) : (
@@ -673,7 +681,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800 flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                   <span>
-                    未登入訪客目前只會保存於本機；如要讓未登入玩家亦以「唔知邊個(unknown)」登上全服榜，請於 Firebase Console 啟用「匿名 (Anonymous)」登入方式。
+                    未登入訪客目前只會保存於本機；如要讓未登入玩家亦以「唔知邊個(unknown)」登上排行榜，請於 Firebase Console 啟用「匿名 (Anonymous)」登入方式。
                   </span>
                 </div>
               )}
@@ -745,8 +753,10 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                         {entry.highScore}
                       </div>
                       <div className="text-[10px] font-bold text-slate-500 flex items-center justify-end gap-1.5">
-                        <span className="text-amber-400">
-                          {'★'.repeat(Math.min(3, Math.max(1, entry.stars)))}
+                        <span className="inline-flex items-center gap-0.5">
+                          {Array.from({ length: Math.min(3, Math.max(1, entry.stars)) }).map((_, sIdx) => (
+                            <CandySticker key={sIdx} symbol="🌟" className="w-3.5 h-3.5" />
+                          ))}
                         </span>
                         <span className="flex items-center gap-0.5 font-mono tabular-nums">
                           <Clock className="w-2.5 h-2.5" />

@@ -4,6 +4,7 @@ import { ARCADE_GAMES_META, GameModeKey } from '../data/spiritPairings';
 import { MatchTheme } from '../data/matchThemes';
 import { useKingdomProgress } from '../hooks/useKingdomProgress';
 import { soundFx } from '../utils/audio';
+import { CandySticker, CandyText } from './CandyStickers';
 
 const FlipMatchGame = lazy(() =>
   import('./FlipMatchGame').then((m) => ({ default: m.FlipMatchGame }))
@@ -56,8 +57,9 @@ export const ArcadeHub: React.FC<ArcadeHubProps> = ({
                 <Gamepad2 className="w-4 h-4" />
               </span>
               <div>
-                <h2 className="text-sm sm:text-base font-black text-slate-900">
-                  🎮 糖果王國遊戲廳（按需載入 · 7 大精選玩法）
+                <h2 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-1.5">
+                  <CandySticker symbol="🎮" className="w-5 h-5" />
+                  <span>糖果王國遊戲廳（按需載入 · 7 大精選玩法）</span>
                 </h2>
                 <p className="text-[11px] font-bold text-slate-500">
                   每次只運作你正在玩的 1 款遊戲，輕盈流暢唔發熱！每局完結即賺星幣解鎖閃卡～
@@ -100,7 +102,7 @@ export const ArcadeHub: React.FC<ArcadeHubProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-xl leading-none">{game.iconEmoji}</span>
+                    <CandySticker symbol={game.iconEmoji} className="w-6 h-6" />
                     {game.isNew && (
                       <span className="px-1.5 py-0.5 rounded-md bg-gradient-to-r from-rose-500 to-amber-400 text-white text-[9px] font-black">
                         NEW
@@ -127,7 +129,7 @@ export const ArcadeHub: React.FC<ArcadeHubProps> = ({
               <Sparkles className="w-3.5 h-3.5 text-pink-500 shrink-0" />
               <span>
                 正在遊玩：<strong className="text-pink-700">{currentMeta.title}</strong> —{' '}
-                {currentMeta.tagline}
+                <CandyText text={currentMeta.tagline} />
               </span>
             </span>
           </div>
@@ -139,8 +141,8 @@ export const ArcadeHub: React.FC<ArcadeHubProps> = ({
         <Suspense
           fallback={
             <div className="max-w-3xl mx-auto my-8 p-10 rounded-3xl bg-white/90 border border-pink-200 text-center space-y-2 shadow-sm">
-              <div className="w-10 h-10 rounded-2xl bg-pink-100 text-pink-500 flex items-center justify-center mx-auto animate-bounce text-xl">
-                {currentMeta.iconEmoji}
+              <div className="w-10 h-10 rounded-2xl bg-pink-100 text-pink-500 flex items-center justify-center mx-auto animate-bounce">
+                <CandySticker symbol={currentMeta.iconEmoji} className="w-7 h-7" />
               </div>
               <p className="text-sm font-black text-slate-700">正在載入《{currentMeta.title}》...</p>
               <p className="text-xs font-bold text-slate-400">按需分包加速載入中，請稍候～</p>

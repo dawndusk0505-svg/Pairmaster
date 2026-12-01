@@ -189,7 +189,14 @@ function renderBellNotesWav(
   return encodeWavDataUri(samples, sampleRate, peak);
 }
 
-function renderHappyBirthdayWav(): string {
+export interface HappyBirthdayBufferSpec {
+  samples: Float32Array;
+  sampleRate: number;
+  durationSec: number;
+  noteEvents: Array<{ start: number; dur: number; f: number }>;
+}
+
+export function getHappyBirthdayBufferSpec(): HappyBirthdayBufferSpec {
   const sampleRate = 22050;
   let totalDuration = 0.05;
   const scheduled = HAPPY_BIRTHDAY_MELODY.map((note) => {
@@ -235,6 +242,27 @@ function renderHappyBirthdayWav(): string {
     }
   }
 
+  // Normalize to clean target peak 0.62
+  let maxAmp = 0;
+  for (let i = 0; i < numSamples; i++) {
+    const abs = Math.abs(samples[i]);
+    if (abs > maxAmp) maxAmp = abs;
+  }
+  const norm = maxAmp > 0.0001 ? 0.62 / maxAmp : 0;
+  for (let i = 0; i < numSamples; i++) {
+    samples[i] = Math.max(-1, Math.min(1, samples[i] * norm));
+  }
+
+  return {
+    samples,
+    sampleRate,
+    durationSec: numSamples / sampleRate,
+    noteEvents: scheduled.map((n) => ({ start: n.start, dur: n.d, f: n.f })),
+  };
+}
+
+function renderHappyBirthdayWav(): string {
+  const { samples, sampleRate } = getHappyBirthdayBufferSpec();
   return encodeWavDataUri(samples, sampleRate, 0.62);
 }
 

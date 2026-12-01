@@ -16,9 +16,50 @@ import { soundFx } from './utils/audio';
 import { MATCH_THEMES, MatchTheme } from './data/matchThemes';
 import { preloadThemeItems } from './utils/imagePreload';
 import matchBannerImg from './assets/images/match_banner_realm_1794493181788.jpg';
+import { CandySticker } from './components/CandyStickers';
 
 const ArcadeHub = lazy(() => import('./components/ArcadeHub'));
 const SpiritCollectionWall = lazy(() => import('./components/SpiritCollectionWall'));
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+}
+
+class AppErrorBoundary extends React.Component<{ children: React.ReactNode }, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): ErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-[#FFF5F8] flex items-center justify-center p-6">
+          <div className="max-w-sm w-full bg-white border-2 border-pink-200 rounded-3xl p-6 text-center space-y-4 shadow-xl">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-pink-100 border border-pink-200 flex items-center justify-center">
+              <CandySticker symbol="🌸" className="w-8 h-8" />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="text-lg font-black text-slate-900">頁面載入遇到小阻滯</h2>
+              <p className="text-xs font-bold text-slate-500 leading-relaxed">
+                可能因為網絡訊號切換或系統剛更新版本，請重新整理頁面即可恢復順暢遊玩！
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="w-full py-2.5 px-4 text-xs font-black text-white bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 rounded-2xl shadow-md cursor-pointer"
+            >
+              重新整理 PairMaster
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function loadSavedCustomTheme(): MatchTheme | null {
   try {
@@ -149,7 +190,10 @@ function AppContent() {
           role="alert"
           className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-800 font-bold flex items-center justify-center gap-3"
         >
-          <span>☁️ {cloudError}</span>
+          <span className="inline-flex items-center gap-1.5">
+            <CandySticker symbol="☁️" className="w-4 h-4" />
+            <span>{cloudError}</span>
+          </span>
           <button
             type="button"
             onClick={clearCloudError}
@@ -334,7 +378,10 @@ function AppContent() {
                 <div className="absolute inset-0 bg-gradient-to-t from-pink-900/45 via-transparent to-transparent" />
                 <div className="absolute inset-0 z-10" aria-hidden="true" />
                 <div className="absolute bottom-3 left-4 right-4 z-20 flex items-center justify-between text-xs text-white drop-shadow-md">
-                  <span className="font-bold">✨ 配對王國 · 糖果萌星登場</span>
+                  <span className="font-bold inline-flex items-center gap-1">
+                    <CandySticker symbol="✨" className="w-3.5 h-3.5" />
+                    <span>配對王國 · 糖果萌星登場</span>
+                  </span>
                   <span className="text-[11px] font-bold opacity-95">即點即玩 →</span>
                 </div>
               </div>
@@ -413,8 +460,10 @@ function AppContent() {
 
 export default function App() {
   return (
-    <FirebaseProvider>
-      <AppContent />
-    </FirebaseProvider>
+    <AppErrorBoundary>
+      <FirebaseProvider>
+        <AppContent />
+      </FirebaseProvider>
+    </AppErrorBoundary>
   );
 }

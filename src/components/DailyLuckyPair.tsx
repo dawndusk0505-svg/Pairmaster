@@ -5,6 +5,7 @@ import { DAILY_FORTUNES, LuckyPairFortune } from '../data/socialAndFortune';
 import { soundFx } from '../utils/audio';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { createSeededRng } from '../utils/seededRandom';
+import { CandySticker } from './CandyStickers';
 
 function getDailySeedIndex(dateStr: string, uidKey: string): number {
   const rng = createSeededRng(`${dateStr}_lucky_${uidKey}`);
@@ -150,7 +151,10 @@ export const DailyLuckyPair: React.FC = () => {
     <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
       {/* Header */}
       <div className="text-center space-y-1">
-        <h2 className="text-2xl font-black text-pink-600 tracking-tight">每日幸運配對 · 開運盲盒 🎁</h2>
+        <h2 className="text-2xl font-black text-pink-600 tracking-tight flex items-center justify-center gap-1.5">
+          <span>每日幸運配對 · 開運盲盒</span>
+          <CandySticker symbol="🎁" className="w-6 h-6" />
+        </h2>
         <p className="text-xs text-slate-500 font-bold">
           香港時間每日 00:00 派發專屬盲盒，揭曉今日好運色彩、美味組合與生活靈感
         </p>
@@ -169,12 +173,15 @@ export const DailyLuckyPair: React.FC = () => {
             onClick={handleOpenDailyBlindBox}
             className="mx-auto w-32 h-32 rounded-3xl bg-gradient-to-tr from-pink-500 via-rose-400 to-amber-400 text-white flex flex-col items-center justify-center shadow-xl shadow-pink-200 hover:scale-105 active:scale-95 transition-transform cursor-pointer group"
           >
-            <span className="text-5xl group-hover:animate-bounce">🎁</span>
+            <CandySticker symbol="🎁" className="w-14 h-14 group-hover:animate-bounce" />
             <span className="text-[11px] font-black mt-1 tracking-wider">TAP ME</span>
           </button>
 
           <div className="space-y-1.5">
-            <h3 className="text-xl font-black text-slate-900">領取你今日嘅命定開運指針 ✨</h3>
+            <h3 className="text-xl font-black text-slate-900 flex items-center justify-center gap-1.5">
+              <span>領取你今日嘅命定開運指針</span>
+              <CandySticker symbol="✨" className="w-5 h-5" />
+            </h3>
             <p className="text-xs sm:text-sm text-slate-600 font-bold max-w-md mx-auto">
               每日一抽專屬幸運色彩、味蕾搭檔同埋黃金開運時段，拆開後仲可以額外抽取靈感加碼籤！
             </p>
@@ -186,7 +193,8 @@ export const DailyLuckyPair: React.FC = () => {
             className="w-full sm:w-auto px-8 py-3.5 text-sm font-black text-white bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 rounded-2xl shadow-lg shadow-pink-200 flex items-center justify-center gap-2 mx-auto cursor-pointer active:scale-95"
           >
             <LockOpen className="w-4 h-4" />
-            <span>立即拆開今日幸運盲盒 🌸</span>
+            <span>立即拆開今日幸運盲盒</span>
+            <CandySticker symbol="🌸" className="w-4 h-4" />
           </button>
         </div>
       ) : (
@@ -258,7 +266,10 @@ export const DailyLuckyPair: React.FC = () => {
 
             {/* Section 2: Culinary Synergy */}
             <div className="p-4 bg-pink-50/60 border border-pink-200 rounded-2xl space-y-2">
-              <span className="text-xs text-pink-600 font-black block">☕ 味蕾絕配搭檔</span>
+              <span className="text-xs text-pink-600 font-black flex items-center gap-1.5">
+                <CandySticker symbol="☕" className="w-4 h-4" />
+                <span>味蕾絕配搭檔</span>
+              </span>
               <div className="flex flex-wrap items-center gap-2 text-sm font-black text-slate-900">
                 <span>{currentFortune.luckyFoodPair[0]}</span>
                 <span className="text-pink-500">＋</span>
@@ -320,7 +331,8 @@ export const DailyLuckyPair: React.FC = () => {
               className="w-full py-3 px-4 text-sm font-black text-white bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 disabled:opacity-70 rounded-2xl transition-all shadow-md shadow-pink-200 flex items-center justify-center gap-2 cursor-pointer active:scale-95"
             >
               <Gift className="w-4 h-4" />
-              <span>再抽靈感加碼籤 🌸</span>
+              <span>再抽靈感加碼籤</span>
+              <CandySticker symbol="🌸" className="w-4 h-4" />
             </button>
           </div>
         </div>
