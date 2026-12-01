@@ -771,6 +771,20 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
   const spritesRef = useRef<CandySpriteBank | null>(null);
   const mountedRef = useRef(true);
 
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const blockTouchScroll = (e: TouchEvent) => {
+      if (e.touches.length <= 1 && e.cancelable) {
+        e.preventDefault();
+      }
+    };
+    canvas.addEventListener('touchmove', blockTouchScroll, { passive: false });
+    return () => {
+      canvas.removeEventListener('touchmove', blockTouchScroll);
+    };
+  }, []);
+
   const scoreRef = useRef(0);
   const movesLeftRef = useRef(activeMode.movesLimit ?? 20);
   const elapsedRef = useRef(0);
@@ -2472,7 +2486,7 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
         </div>
 
         {/* 8x8 Glossy Candy Crush Frosted Tray + Retina Canvas */}
-        <div className="relative max-w-[468px] mx-auto select-none">
+        <div className="relative max-w-[468px] mx-auto select-none touch-none">
           <div className="p-2.5 sm:p-3 rounded-[28px] bg-gradient-to-b from-pink-400 via-rose-400 to-pink-500 border-2 border-pink-300 shadow-[0_12px_30px_-8px_rgba(236,72,153,0.48),inset_0_2px_4px_rgba(255,255,255,0.65)]">
             <div className="rounded-[20px] bg-pink-950/15 p-0.5 shadow-inner overflow-hidden">
               <canvas

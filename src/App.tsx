@@ -87,16 +87,24 @@ function AppContent() {
   const [leaderboardTab, setLeaderboardTab] = useState<'global' | 'mine'>('global');
   const [localCustomTheme, setLocalCustomTheme] = useState<MatchTheme | null>(loadSavedCustomTheme);
   const [isFullscreenMode, setIsFullscreenMode] = useState(false);
-  const enteredNativeFsRef = useRef(false);
+  const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
+  const fullscreenContainerRef = useRef<HTMLDivElement | null>(null);
+  const scrollBodyRef = useRef<HTMLElement | null>(null);
 
+  const canNativeFullscreen =
+    typeof document !== 'undefined' &&
+    Boolean(
+      document.fullscreenEnabled ||
+        (document as Document & { webkitFullscreenEnabled?: boolean }).webkitFullscreenEnabled
+    );
+
+  // Sync native browser fullscreen indicator WITHOUT forcing exit from our locked full-viewport mode
+  // (prevents Google login popups, file pickers, mobile keyboard/swipe gestures from kicking players out)
   useEffect(() => {
     const onFsChange = () => {
       const doc = document as Document & { webkitFullscreenElement?: Element | null };
       const activeEl = doc.fullscreenElement || doc.webkitFullscreenElement || null;
-      if (!activeEl && enteredNativeFsRef.current) {
-        enteredNativeFsRef.current = false;
-        setIsFullscreenMode(false);
-      }
+      setIsNativeFullscreen(Boolean(activeEl));
     };
     document.addEventListener('fullscreenchange', onFsChange);
     document.addEventListener('webkitfullscreenchange', onFsChange);
@@ -106,20 +114,170 @@ function AppContent() {
     };
   }, []);
 
+  // Lock background page scroll & disable pull-to-refresh while fullscreen mode is active
+  useEffect(() => {
+    if (!isFullscreenMode) return;
+    const html = document.documentElement;
+    const body = document.body;
+    const savedScrollY = window.scrollY;
+
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyPosition = body.style.position;
+    const prevBodyTop = body.style.top;
+    const prevBodyLeft = body.style.left;
+    const prevBodyRight = body.style.right;
+    const prevBodyWidth = body.style.width;
+    const prevHtmlOverscroll = html.style.overscrollBehavior;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+
+    html.classList.add('fullscreen-lock');
+    html.style.overflow = 'hidden';
+    html.style.overscrollBehavior = 'none';
+    body.style.overflow = 'hidden';
+    body.style.overscrollBehavior = 'none';
+    body.style.position = 'fixed';
+    body.style.top = `-${savedScrollY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+
+    const scroller = scrollBodyRef.current;
+    if (scroller) {
+      scroller.scrollTop = scroller.scrollHeight > scroller.clientHeight + 2 ? 1 : 0;
+    }
+
+    return () => {
+      html.classList.remove('fullscreen-lock');
+      html.style.overflow = prevHtmlOverflow;
+      html.style.overscrollBehavior = prevHtmlOverscroll;
+      body.style.overflow = prevBodyOverflow;
+      body.style.overscrollBehavior = prevBodyOverscroll;
+      body.style.position = prevBodyPosition;
+      body.style.top = prevBodyTop;
+      body.style.left = prevBodyLeft;
+      body.style.right = prevBodyRight;
+      body.style.width = prevBodyWidth;
+      window.scrollTo(0, savedScrollY);
+    };
+  }, [isFullscreenMode]);
+
+  // Block downward pull-to-refresh / overscroll exit gestures inside fullscreen container
+  useEffect(() => {
+    if (!isFullscreenMode) return;
+    const container = fullscreenContainerRef.current;
+    const scroller = scrollBodyRef.current;
+    if (!container || !scroller) return;
+
+    let lastY = 0;
+
+    const findScrollable = (target: EventTarget | null): HTMLElement => {
+      let node = target instanceof HTMLElement ? target : null;
+      while (node && node !== container) {
+        const style = window.getComputedStyle(node);
+        const canScrollY =
+          (style.overflowY === 'auto' || style.overflowY === 'scroll') &&
+          node.scrollHeight > node.clientHeight + 2;
+        if (canScrollY) return node;
+        node = node.parentElement;
+      }
+      return scroller;
+    };
+
+    const clampScrollAwayFromEdges = (el: HTMLElement) => {
+      const maxScroll = el.scrollHeight - el.clientHeight;
+      if (maxScroll <= 2) return;
+      if (el.scrollTop <= 0) {
+        el.scrollTop = 1;
+      } else if (el.scrollTop >= maxScroll) {
+        el.scrollTop = maxScroll - 1;
+      }
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      lastY = e.touches[0].clientY;
+      const scrollEl = findScrollable(e.target);
+      clampScrollAwayFromEdges(scrollEl);
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length !== 1 || !e.cancelable) return;
+      const currentY = e.touches[0].clientY;
+      const dy = currentY - lastY;
+      lastY = currentY;
+
+      const target = e.target;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
+      if (target instanceof Element && target.closest('.touch-none')) {
+        e.preventDefault();
+        return;
+      }
+
+      const scrollEl = findScrollable(target);
+      const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight;
+      const hasOverflow = maxScroll > 2;
+
+      // Immediately block pull-down when no overflow or when at/near top (no dx/dy bypass!)
+      if (!hasOverflow || (dy > 0 && scrollEl.scrollTop <= 1) || (dy < 0 && scrollEl.scrollTop >= maxScroll - 1)) {
+        e.preventDefault();
+      }
+    };
+
+    const onScroll = () => {
+      clampScrollAwayFromEdges(scroller);
+    };
+
+    container.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
+    container.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      container.removeEventListener('touchstart', onTouchStart, { capture: true });
+      container.removeEventListener('touchmove', onTouchMove, { capture: true });
+      scroller.removeEventListener('scroll', onScroll);
+    };
+  }, [isFullscreenMode]);
+
+  const requestNativeFullscreen = useCallback(() => {
+    if (!canNativeFullscreen) return;
+    const targetEl = (fullscreenContainerRef.current || document.documentElement) as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+    try {
+      const req = targetEl.requestFullscreen
+        ? targetEl.requestFullscreen({ navigationUI: 'hide' })
+        : targetEl.webkitRequestFullscreen
+        ? targetEl.webkitRequestFullscreen()
+        : null;
+      if (req && typeof (req as Promise<void>).then === 'function') {
+        (req as Promise<void>)
+          .then(() => setIsNativeFullscreen(true))
+          .catch(() => setIsNativeFullscreen(false));
+      } else if (targetEl.webkitRequestFullscreen) {
+        setIsNativeFullscreen(true);
+      }
+    } catch {
+      setIsNativeFullscreen(false);
+    }
+  }, [canNativeFullscreen]);
+
   const handleToggleFullscreen = useCallback(() => {
     soundFx.playClick();
     const doc = document as Document & {
       webkitFullscreenElement?: Element | null;
       webkitExitFullscreen?: () => Promise<void> | void;
     };
-    const rootEl = document.documentElement as HTMLElement & {
-      webkitRequestFullscreen?: () => Promise<void> | void;
-    };
     const nativeEl = doc.fullscreenElement || doc.webkitFullscreenElement || null;
 
-    if (isFullscreenMode || nativeEl) {
-      enteredNativeFsRef.current = false;
+    if (isFullscreenMode) {
       setIsFullscreenMode(false);
+      setIsNativeFullscreen(false);
       if (nativeEl) {
         try {
           if (doc.exitFullscreen) {
@@ -135,27 +293,8 @@ function AppContent() {
     }
 
     setIsFullscreenMode(true);
-    try {
-      const req = rootEl.requestFullscreen
-        ? rootEl.requestFullscreen()
-        : rootEl.webkitRequestFullscreen
-        ? rootEl.webkitRequestFullscreen()
-        : null;
-      if (req && typeof (req as Promise<void>).then === 'function') {
-        (req as Promise<void>)
-          .then(() => {
-            enteredNativeFsRef.current = true;
-          })
-          .catch(() => {
-            enteredNativeFsRef.current = false;
-          });
-      } else if (rootEl.webkitRequestFullscreen) {
-        enteredNativeFsRef.current = true;
-      }
-    } catch {
-      enteredNativeFsRef.current = false;
-    }
-  }, [isFullscreenMode]);
+    requestNativeFullscreen();
+  }, [isFullscreenMode, requestNativeFullscreen]);
 
   useEffect(() => {
     preloadThemeItems(MATCH_THEMES[0].items);
@@ -243,7 +382,14 @@ function AppContent() {
   const hideNavbarForArcadeFullscreen = isFullscreenMode && activeTab === 'arcade';
 
   return (
-    <div className="min-h-screen bg-[#FFF5F8] text-slate-800 flex flex-col font-sans selection:bg-pink-200 selection:text-pink-900">
+    <div
+      ref={fullscreenContainerRef}
+      className={
+        isFullscreenMode
+          ? 'fixed inset-0 z-40 h-[100dvh] w-full overflow-hidden overscroll-none bg-[#FFF5F8] text-slate-800 flex flex-col font-sans selection:bg-pink-200 selection:text-pink-900 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
+          : 'min-h-screen bg-[#FFF5F8] text-slate-800 flex flex-col font-sans selection:bg-pink-200 selection:text-pink-900'
+      }
+    >
       {/* 3-Zone Navbar (hidden during distraction-free Arcade fullscreen) */}
       {!hideNavbarForArcadeFullscreen && (
         <Navbar
@@ -320,7 +466,14 @@ function AppContent() {
       />
 
       {/* Main Content Area */}
-      <main className={`flex-1 ${isFullscreenMode ? 'pb-6' : 'pb-14'}`}>
+      <main
+        ref={scrollBodyRef}
+        className={
+          isFullscreenMode
+            ? 'flex-1 min-h-0 overflow-y-auto overscroll-none pb-6 touch-pan-y'
+            : 'flex-1 pb-14'
+        }
+      >
         {/* Pinned Top Notice Board: Birthday Blessing & Confession Board */}
         {!isFullscreenMode && (
           <DailyNoticeBoard
@@ -487,6 +640,10 @@ function AppContent() {
                 isActiveTab={activeTab === 'arcade'}
                 isFullscreen={isFullscreenMode}
                 onToggleFullscreen={handleToggleFullscreen}
+                showNativeFullscreenRestore={
+                  isFullscreenMode && canNativeFullscreen && !isNativeFullscreen
+                }
+                onRequestNativeFullscreen={requestNativeFullscreen}
               />
             </Suspense>
           </div>

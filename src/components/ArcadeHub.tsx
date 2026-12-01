@@ -25,6 +25,8 @@ interface ArcadeHubProps {
   isActiveTab?: boolean;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
+  showNativeFullscreenRestore?: boolean;
+  onRequestNativeFullscreen?: () => void;
 }
 
 function getInitialSelectedGame(): GameModeKey {
@@ -43,6 +45,8 @@ export const ArcadeHub: React.FC<ArcadeHubProps> = ({
   isActiveTab = true,
   isFullscreen = false,
   onToggleFullscreen,
+  showNativeFullscreenRestore = false,
+  onRequestNativeFullscreen,
 }) => {
   const [selectedGame, setSelectedGame] = useState<GameModeKey>(getInitialSelectedGame);
   const [isMuted, setIsMuted] = useState(() => soundFx.getIsMuted());
@@ -58,7 +62,7 @@ export const ArcadeHub: React.FC<ArcadeHubProps> = ({
     <div className="space-y-3">
       {isFullscreen ? (
         /* Compact Floating Control Bar during Fullscreen Play */
-        <div className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-pink-200/80 shadow-xs px-3 sm:px-6 py-2">
+        <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-pink-200/80 shadow-xs px-3 sm:px-6 py-2 select-none mb-1">
           <div className="max-w-6xl mx-auto flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <CandySticker symbol={currentMeta.iconEmoji} className="w-6 h-6 shrink-0" />
@@ -67,12 +71,27 @@ export const ArcadeHub: React.FC<ArcadeHubProps> = ({
                   {currentMeta.title}
                 </p>
                 <p className="text-[10px] font-bold text-pink-500 hidden sm:block">
-                  全螢幕沉浸模式 · 按 ESC 或右側按鈕隨時返回
+                  全螢幕鎖定模式 · 切換視窗或登入都唔會意外彈出
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {showNativeFullscreenRestore && onRequestNativeFullscreen && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundFx.playClick();
+                    onRequestNativeFullscreen();
+                  }}
+                  title="重新擴展至瀏覽器原生全螢幕"
+                  className="px-2.5 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 border border-violet-200 text-violet-700 text-xs font-black flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">擴展全螢幕</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => {
@@ -95,7 +114,7 @@ export const ArcadeHub: React.FC<ArcadeHubProps> = ({
                 <button
                   type="button"
                   onClick={onToggleFullscreen}
-                  className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 text-white text-xs font-black shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
+                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-rose-300 text-rose-600 text-xs font-black shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
                 >
                   <Minimize2 className="w-3.5 h-3.5" />
                   <span>退出全螢幕</span>

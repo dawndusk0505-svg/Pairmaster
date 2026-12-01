@@ -3,6 +3,19 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
+  html.fullscreen-lock,
+  html.fullscreen-lock body {
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+    touch-action: none !important;
+    height: 100% !important;
+  }
+
   body {
     font-family: 'Zen Maru Gothic', 'M PLUS Rounded 1c', 'Fredoka', 'Quicksand', 'Yuanti SC', 'Microsoft JhengHei', cursive, sans-serif;
   }

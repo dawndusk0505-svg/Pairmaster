@@ -115,6 +115,20 @@ export const SpiritMergeGame: React.FC<SpiritMergeGameProps> = ({
     });
   }, []);
 
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const blockTouchScroll = (e: TouchEvent) => {
+      if (e.touches.length <= 1 && e.cancelable) {
+        e.preventDefault();
+      }
+    };
+    canvas.addEventListener('touchmove', blockTouchScroll, { passive: false });
+    return () => {
+      canvas.removeEventListener('touchmove', blockTouchScroll);
+    };
+  }, []);
+
   const endGame = useCallback(() => {
     if (gameOverTriggeredRef.current) return;
     gameOverTriggeredRef.current = true;
