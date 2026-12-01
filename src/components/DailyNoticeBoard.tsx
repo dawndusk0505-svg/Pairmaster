@@ -579,11 +579,17 @@ export const DailyNoticeBoard: React.FC<DailyNoticeBoardProps> = ({
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 text-white text-[11px] font-black shadow-xs">
                   <Pin className="w-3 h-3" />
-                  <span>今日置頂焦點</span>
+                  <span>今日主角</span>
                 </span>
                 <h2 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4 text-amber-500" />
-                  <span>今日限定生日祝福 × 表白告示</span>
+                  <span>
+                    {todayBirthdayNotice && todayConfessionNotice
+                      ? '今日限定生日祝福 × 浪漫表白'
+                      : todayBirthdayNotice
+                      ? '今日限定生日祝福'
+                      : '今日限定浪漫表白'}
+                  </span>
                 </h2>
                 <span className="text-[11px] font-bold text-pink-700 bg-white border border-pink-200 px-2 py-0.5 rounded-lg font-mono">
                   {todayHkDate}
@@ -696,7 +702,7 @@ export const DailyNoticeBoard: React.FC<DailyNoticeBoardProps> = ({
                             </div>
                             <h3 className="text-base font-black text-slate-900 mt-0.5 flex items-center gap-1.5 flex-wrap">
                               <CandySticker symbol="🎂" className="w-5 h-5" />
-                              <span>HAPPY BIRTHDAY 生日祝福欄</span>
+                              <span>HAPPY BIRTHDAY 生日祝福</span>
                               <CandySticker symbol="🎉" className="w-5 h-5" />
                             </h3>
                           </div>
