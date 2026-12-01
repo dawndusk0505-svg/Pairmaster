@@ -16,9 +16,11 @@ import {
   Users,
   Heart,
   CheckCircle2,
+  Download,
 } from 'lucide-react';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { soundFx } from '../utils/audio';
+import { downloadNoticeKeepsakePng, downloadDataUrlPhoto } from '../utils/noticeKeepsakePng';
 
 interface DailyNoticeBoardProps {
   onOpenAdmin?: () => void;
@@ -57,6 +59,8 @@ export const DailyNoticeBoard: React.FC<DailyNoticeBoardProps> = ({
   } = useFirebase();
 
   const [zoomedPhoto, setZoomedPhoto] = useState<{ src: string; caption: string } | null>(null);
+  const [savedNoticeToast, setSavedNoticeToast] = useState<'birthday' | 'confession' | 'photo' | null>(null);
+  const [isExportingCard, setIsExportingCard] = useState<'birthday' | 'confession' | null>(null);
   const [songState, setSongState] = useState<'idle' | 'waiting_tap' | 'playing' | 'muted_hint'>('idle');
   const hasPlayedBirthdayRef = useRef<string | null>(null);
 
@@ -84,6 +88,39 @@ export const DailyNoticeBoard: React.FC<DailyNoticeBoardProps> = ({
       // ignore
     }
     void sendNoticeReaction(type, type === 'birthday' ? 'cake' : 'heart');
+  };
+
+  const handleSaveKeepsakeCard = async (type: 'birthday' | 'confession') => {
+    const notice = type === 'birthday' ? todayBirthdayNotice : todayConfessionNotice;
+    if (!notice || isExportingCard) return;
+    soundFx.playClick();
+    setIsExportingCard(type);
+    try {
+      const count = type === 'birthday' ? birthdayReaction.count : confessionReaction.count;
+      const ok = await downloadNoticeKeepsakePng(notice, type, count);
+      if (ok) {
+        soundFx.playPowerUp();
+        setSavedNoticeToast(type);
+        window.setTimeout(() => {
+          setSavedNoticeToast((prev) => (prev === type ? null : prev));
+        }, 2500);
+      }
+    } finally {
+      setIsExportingCard(null);
+    }
+  };
+
+  const handleSaveZoomedPhoto = async () => {
+    if (!zoomedPhoto) return;
+    soundFx.playClick();
+    const ok = await downloadDataUrlPhoto(zoomedPhoto.src, zoomedPhoto.caption || 'pairmaster-keepsake');
+    if (ok) {
+      soundFx.playPowerUp();
+      setSavedNoticeToast('photo');
+      window.setTimeout(() => {
+        setSavedNoticeToast((prev) => (prev === 'photo' ? null : prev));
+      }, 2500);
+    }
   };
 
   useEffect(() => {
@@ -488,27 +525,45 @@ export const DailyNoticeBoard: React.FC<DailyNoticeBoardProps> = ({
                       )}
                     </div>
 
-                    {/* Interactive Birthday Blessing Reaction + Built-in Birthday Song Player Bar */}
+                    {/* Interactive Birthday Blessing Reaction + Keepsake Card Download Bar */}
                     <div className="flex flex-wrap items-center justify-between gap-2 bg-white/85 border border-amber-200 rounded-2xl px-3.5 py-2">
                       <span className="text-[11px] font-bold text-slate-600">
                         {birthdayReaction.count > 0
                           ? `全服已有 ${birthdayReaction.count} 位朋友為壽星送上祝福 🎉`
                           : '搶先為今日壽星送上第一個祝福吧！'}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => handleCelebrateReaction('birthday')}
-                        className={`px-3 py-1.5 text-xs font-black rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 ${
-                          birthdayReaction.hasReacted
-                            ? 'bg-gradient-to-r from-amber-400 to-rose-400 text-white border-amber-300 shadow-xs'
-                            : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
-                        }`}
-                      >
-                        <Cake className="w-3.5 h-3.5" />
-                        <span>
-                          {birthdayReaction.hasReacted ? '已送出祝福' : '送出祝福'} ({birthdayReaction.count})
-                        </span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void handleSaveKeepsakeCard('birthday')}
+                          disabled={isExportingCard === 'birthday'}
+                          title="下載今日生日祝福紀念圖卡作留念"
+                          className="px-2.5 py-1.5 text-xs font-black rounded-xl border border-amber-300 bg-white hover:bg-amber-50 text-amber-700 transition-all flex items-center gap-1 cursor-pointer active:scale-95 disabled:opacity-60"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>
+                            {savedNoticeToast === 'birthday'
+                              ? '已儲存圖卡 ✓'
+                              : isExportingCard === 'birthday'
+                              ? '製作中...'
+                              : '儲存紀念卡'}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleCelebrateReaction('birthday')}
+                          className={`px-3 py-1.5 text-xs font-black rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 ${
+                            birthdayReaction.hasReacted
+                              ? 'bg-gradient-to-r from-amber-400 to-rose-400 text-white border-amber-300 shadow-xs'
+                              : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
+                          }`}
+                        >
+                          <Cake className="w-3.5 h-3.5" />
+                          <span>
+                            {birthdayReaction.hasReacted ? '已送出祝福' : '送出祝福'} ({birthdayReaction.count})
+                          </span>
+                        </button>
+                      </div>
                     </div>
 
                     <div className="bg-gradient-to-r from-amber-100/90 via-rose-100/80 to-pink-100/90 border border-amber-200 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -675,31 +730,49 @@ export const DailyNoticeBoard: React.FC<DailyNoticeBoardProps> = ({
                     )}
                   </div>
 
-                  {/* Interactive Confession Cheer Reaction Bar */}
+                  {/* Interactive Confession Cheer Reaction + Keepsake Card Download Bar */}
                   <div className="flex flex-wrap items-center justify-between gap-2 bg-white/85 border border-rose-200 rounded-2xl px-3.5 py-2">
                     <span className="text-[11px] font-bold text-slate-600">
                       {confessionReaction.count > 0
                         ? `已有 ${confessionReaction.count} 位玩家為佢哋甜蜜集氣 💕`
                         : '為今日心動主角集氣加油！'}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => handleCelebrateReaction('confession')}
-                      className={`px-3 py-1.5 text-xs font-black rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 ${
-                        confessionReaction.hasReacted
-                          ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white border-pink-400 shadow-xs'
-                          : 'bg-pink-50 hover:bg-pink-100 text-pink-700 border-pink-200'
-                      }`}
-                    >
-                      <Heart
-                        className={`w-3.5 h-3.5 ${
-                          confessionReaction.hasReacted ? 'fill-white' : 'fill-pink-200'
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveKeepsakeCard('confession')}
+                        disabled={isExportingCard === 'confession'}
+                        title="下載今日浪漫告白紀念圖卡作留念"
+                        className="px-2.5 py-1.5 text-xs font-black rounded-xl border border-pink-300 bg-white hover:bg-pink-50 text-pink-700 transition-all flex items-center gap-1 cursor-pointer active:scale-95 disabled:opacity-60"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>
+                          {savedNoticeToast === 'confession'
+                            ? '已儲存圖卡 ✓'
+                            : isExportingCard === 'confession'
+                            ? '製作中...'
+                            : '儲存紀念卡'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCelebrateReaction('confession')}
+                        className={`px-3 py-1.5 text-xs font-black rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 ${
+                          confessionReaction.hasReacted
+                            ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white border-pink-400 shadow-xs'
+                            : 'bg-pink-50 hover:bg-pink-100 text-pink-700 border-pink-200'
                         }`}
-                      />
-                      <span>
-                        {confessionReaction.hasReacted ? '已為佢哋集氣' : '為佢哋集氣'} ({confessionReaction.count})
-                      </span>
-                    </button>
+                      >
+                        <Heart
+                          className={`w-3.5 h-3.5 ${
+                            confessionReaction.hasReacted ? 'fill-white' : 'fill-pink-200'
+                          }`}
+                        />
+                        <span>
+                          {confessionReaction.hasReacted ? '已為佢哋集氣' : '為佢哋集氣'} ({confessionReaction.count})
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 </article>
               )}
@@ -708,7 +781,7 @@ export const DailyNoticeBoard: React.FC<DailyNoticeBoardProps> = ({
         )}
       </div>
 
-      {/* Tap-to-Enlarge Photo Lightbox */}
+      {/* Tap-to-Enlarge Photo Lightbox (Allows saving personal keepsake photo) */}
       {zoomedPhoto && (
         <div
           role="dialog"
@@ -721,25 +794,37 @@ export const DailyNoticeBoard: React.FC<DailyNoticeBoardProps> = ({
             className="relative max-w-2xl w-full bg-white rounded-3xl p-3 sm:p-4 shadow-2xl space-y-3"
           >
             <div className="flex items-center justify-between gap-2 px-1">
-              <p className="text-sm font-black text-slate-900">{zoomedPhoto.caption}</p>
-              <button
-                type="button"
-                onClick={() => setZoomedPhoto(null)}
-                aria-label="關閉大圖預覽"
-                className="p-1.5 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-pink-50 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <p className="text-sm font-black text-slate-900 truncate">{zoomedPhoto.caption}</p>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void handleSaveZoomedPhoto()}
+                  className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 text-white text-xs font-black flex items-center gap-1 shadow-xs cursor-pointer active:scale-95"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{savedNoticeToast === 'photo' ? '已儲存相片 ✓' : '儲存相片留念'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoomedPhoto(null)}
+                  aria-label="關閉大圖預覽"
+                  className="p-1.5 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-pink-50 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
-            <div data-protect-media="true" className="relative rounded-2xl overflow-hidden bg-pink-50/40">
+            <div className="relative rounded-2xl overflow-hidden bg-pink-50/40">
               <img
                 src={zoomedPhoto.src}
                 alt={zoomedPhoto.caption}
-                draggable={false}
-                className="w-full max-h-[75vh] object-contain"
+                data-allow-save="true"
+                className="w-full max-h-[75vh] object-contain mx-auto"
               />
-              <div className="absolute inset-0 z-10" aria-hidden="true" />
             </div>
+            <p className="text-[11px] text-center text-slate-500 font-bold">
+              💡 可按右上角「儲存相片留念」下載原圖，或直接長按相片儲存到手機相簿
+            </p>
           </div>
         </div>
       )}

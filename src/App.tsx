@@ -165,7 +165,7 @@ function AppContent() {
       <ShareModal
         isOpen={isShareModalOpen}
         onClose={() => setIsShareModalOpen(false)}
-        appUrl="https://ais-pre-krvumhfjffb6iagndkdupo-289030953393.europe-west1.run.app"
+        appUrl="https://pairmaster-candy.pages.dev/"
       />
 
       {/* Cloud Leaderboard Modal */}

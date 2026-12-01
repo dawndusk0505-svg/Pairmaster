@@ -13,10 +13,15 @@ interface ShareModalProps {
 const CUSTOM_SHARE_URL_KEY = 'pairmaster_custom_share_url_v1';
 
 function getCleanCurrentUrl(fallbackUrl: string): string {
-  if (typeof window === 'undefined') return fallbackUrl;
-  const { origin, pathname } = window.location;
+  const officialUrl = fallbackUrl.trim() || 'https://pairmaster-candy.pages.dev/';
+  if (typeof window === 'undefined') return officialUrl;
+  const { origin, hostname, pathname } = window.location;
+  // 在雲端預覽或本機開發環境時，預設對外分享一律使用正式網站域名
+  if (hostname.endsWith('.run.app') || hostname === 'localhost' || hostname === '127.0.0.1') {
+    return officialUrl;
+  }
   const cleanPath = pathname && pathname !== '/' ? pathname.replace(/\/+$/, '') : '';
-  return `${origin}${cleanPath}`;
+  return cleanPath ? `${origin}${cleanPath}` : `${origin}/`;
 }
 
 export const ShareModal: React.FC<ShareModalProps> = ({ isOpen, onClose, appUrl }) => {
@@ -300,7 +305,7 @@ ${activeUrl}
                 </div>
                 {isLongCloudRunUrl && (
                   <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
-                    💡 預設網址之所以比較長，係因為系統目前偵測到平台自動分配嘅雲端預覽域名（含專案編號）。如果你已經用開 <span className="font-mono text-pink-600">pages.dev</span> 或縮好短網址，可以直接喺下面貼上並儲存！
+                    💡 目前偵測到預覽網域，建議下方貼上你嘅專屬短網址或 <span className="font-mono text-pink-600">pairmaster-candy.pages.dev</span> 同步更新 QR Code！
                   </p>
                 )}
               </div>

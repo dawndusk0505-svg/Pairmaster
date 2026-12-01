@@ -280,7 +280,10 @@ export const FriendDuelGame: React.FC<FriendDuelGameProps> = ({
   const handleCopyChallengeLink = async () => {
     if (typeof window === 'undefined') return;
     soundFx.playClick();
-    const url = new URL(window.location.origin + window.location.pathname);
+    const baseHref = window.location.hostname.endsWith('.run.app')
+      ? 'https://pairmaster-candy.pages.dev/'
+      : `${window.location.origin}${window.location.pathname}`;
+    const url = new URL(baseHref);
     url.searchParams.set('duelSeed', duelSeed);
     url.searchParams.set('challenger', gameDisplayName || '神秘糖果玩家');
     url.searchParams.set('targetScore', String(scoreRef.current > 0 ? scoreRef.current : highScore || 1400));
