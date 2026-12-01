@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Volume2, VolumeX, Sparkles, QrCode, Trophy, LogIn, LogOut, ShieldCheck, Users, Pencil } from 'lucide-react';
+import { Volume2, VolumeX, Sparkles, QrCode, Trophy, LogIn, LogOut, ShieldCheck, Users, Pencil, Maximize2, Minimize2 } from 'lucide-react';
 import { soundFx } from '../utils/audio';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { CANDY_SPIRIT_ITEMS } from '../data/matchThemes';
@@ -17,6 +17,8 @@ interface NavbarProps {
   onOpenAdmin?: () => void;
   onOpenVisitors?: () => void;
   onOpenProfile?: () => void;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -28,6 +30,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenAdmin,
   onOpenVisitors,
   onOpenProfile,
+  isFullscreen = false,
+  onToggleFullscreen,
 }) => {
   const [isMuted, setIsMuted] = useState(soundFx.getIsMuted());
   const {
@@ -215,6 +219,32 @@ export const Navbar: React.FC<NavbarProps> = ({
               </>
             )}
           </button>
+
+          {onToggleFullscreen && (
+            <button
+              type="button"
+              onClick={onToggleFullscreen}
+              title={isFullscreen ? '退出全螢幕模式' : '全螢幕遊玩'}
+              aria-label={isFullscreen ? '退出全螢幕' : '全螢幕'}
+              className={`p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl transition-colors cursor-pointer flex items-center gap-1 text-xs font-bold ${
+                isFullscreen
+                  ? 'bg-pink-500 text-white shadow-xs hover:bg-pink-600'
+                  : 'text-slate-600 hover:text-pink-600 hover:bg-pink-50'
+              }`}
+            >
+              {isFullscreen ? (
+                <>
+                  <Minimize2 className="w-4 h-4" />
+                  <span className="hidden xl:inline">退出全螢幕</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="w-4 h-4 text-pink-500" />
+                  <span className="hidden xl:inline">全螢幕</span>
+                </>
+              )}
+            </button>
+          )}
 
           {authReady && (
             isVerifiedGoogleUser && user ? (

@@ -264,6 +264,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
 
     return Array.from(merged.values())
       .filter((r) => {
+        if (r.gameMode === 'cpstack' || r.gameMode === 'conveyor') return false;
         if (filterMode === 'daily') {
           if (r.difficultyId !== 'daily' && !r.themeId.startsWith('daily-')) return false;
           if (filterDifficulty === 'flip' || filterDifficulty === 'link') {
@@ -290,6 +291,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
     const todayDailyThemeId = `daily-${todayHkDate}`;
     return leaderboardEntries
       .filter((e) => {
+        if (e.gameMode === 'cpstack' || e.gameMode === 'conveyor') return false;
         if (filterMode === 'daily') {
           if (e.difficultyId !== 'daily' || e.themeId !== todayDailyThemeId) return false;
           if (filterDifficulty === 'flip' || filterDifficulty === 'link') {
@@ -324,10 +326,18 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
   }, [sortedAllFilteredEntries, user?.uid]);
 
   const allPersonalCount = useMemo(() => {
-    if (!isOpen) return Object.keys(scoresMap).length;
+    if (!isOpen) {
+      return Object.values(scoresMap).filter(
+        (c) => c.gameMode !== 'cpstack' && c.gameMode !== 'conveyor'
+      ).length;
+    }
     const keys = new Set<string>([
-      ...readLocalPersonalRecords().map((r) => r.id),
-      ...Object.values(scoresMap).map((c) => `${c.gameMode}_${c.difficultyId}_${c.themeId}`),
+      ...readLocalPersonalRecords()
+        .filter((r) => r.gameMode !== 'cpstack' && r.gameMode !== 'conveyor')
+        .map((r) => r.id),
+      ...Object.values(scoresMap)
+        .filter((c) => c.gameMode !== 'cpstack' && c.gameMode !== 'conveyor')
+        .map((c) => `${c.gameMode}_${c.difficultyId}_${c.themeId}`),
     ]);
     return keys.size;
   }, [isOpen, scoresMap]);
@@ -525,8 +535,6 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 ['link', '連連看'],
                 ['crush', '精靈碰碰樂'],
                 ['merge', '合成大精靈'],
-                ['cpstack', 'CP 疊疊消'],
-                ['conveyor', '甜品輸送帶'],
                 ['tower', '百層爬塔'],
                 ['duel', '好友 PK'],
                 ['daily', '今日挑戰榜'],
@@ -580,7 +588,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 <Medal className="w-8 h-8 text-pink-300 mx-auto" />
                 <p className="text-sm font-black text-slate-700">暫時未有符合條件的個人紀錄</p>
                 <p className="text-xs text-slate-500 font-medium">
-                  完成任何一局王國遊戲（翻牌、連連看、合成罐、CP 疊疊消、甜品屋、爬塔或 PK），最高分就會即刻顯示喺呢度！
+                  完成任何一局王國遊戲（翻牌、連連看、碰碰樂、合成罐、爬塔或 PK），最高分就會即刻顯示喺呢度！
                 </p>
               </div>
             ) : (

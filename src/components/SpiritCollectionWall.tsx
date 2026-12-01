@@ -94,7 +94,7 @@ export const SpiritCollectionWall: React.FC = () => {
             <span>星幣精靈閃卡圖鑑牆</span>
           </h2>
           <p className="text-xs sm:text-sm font-bold text-slate-600">
-            玩遍 7 款王國遊戲即可賺取星幣！抽齊 25 位糖果精靈、11 款魔法用具與 11 組命定 CP 徽章～
+            玩遍 6 款王國遊戲即可賺取星幣！抽齊 25 位糖果精靈、11 款魔法用具與 11 組命定 CP 徽章～
           </p>
         </div>
 
@@ -253,7 +253,7 @@ export const SpiritCollectionWall: React.FC = () => {
                   ) : (
                     <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
                       <Lock className="w-3 h-3" />
-                      玩「CP 疊疊消」或集齊雙卡解鎖
+                      玩「百層爬塔」配對或集齊雙卡解鎖
                     </span>
                   )}
                 </div>

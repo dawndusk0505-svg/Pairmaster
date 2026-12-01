@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
 import { Navbar, ActiveTab } from './components/Navbar';
 import { CompatibilityMatcher } from './components/CompatibilityMatcher';
 import { SwipeMatchSimulator } from './components/SwipeMatchSimulator';
@@ -86,6 +86,76 @@ function AppContent() {
   const [submitModalDefaultType, setSubmitModalDefaultType] = useState<'birthday' | 'confession'>('birthday');
   const [leaderboardTab, setLeaderboardTab] = useState<'global' | 'mine'>('global');
   const [localCustomTheme, setLocalCustomTheme] = useState<MatchTheme | null>(loadSavedCustomTheme);
+  const [isFullscreenMode, setIsFullscreenMode] = useState(false);
+  const enteredNativeFsRef = useRef(false);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      const activeEl = doc.fullscreenElement || doc.webkitFullscreenElement || null;
+      if (!activeEl && enteredNativeFsRef.current) {
+        enteredNativeFsRef.current = false;
+        setIsFullscreenMode(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+    };
+  }, []);
+
+  const handleToggleFullscreen = useCallback(() => {
+    soundFx.playClick();
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const rootEl = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+    const nativeEl = doc.fullscreenElement || doc.webkitFullscreenElement || null;
+
+    if (isFullscreenMode || nativeEl) {
+      enteredNativeFsRef.current = false;
+      setIsFullscreenMode(false);
+      if (nativeEl) {
+        try {
+          if (doc.exitFullscreen) {
+            void doc.exitFullscreen().catch(() => {});
+          } else if (doc.webkitExitFullscreen) {
+            void doc.webkitExitFullscreen();
+          }
+        } catch {
+          // ignore
+        }
+      }
+      return;
+    }
+
+    setIsFullscreenMode(true);
+    try {
+      const req = rootEl.requestFullscreen
+        ? rootEl.requestFullscreen()
+        : rootEl.webkitRequestFullscreen
+        ? rootEl.webkitRequestFullscreen()
+        : null;
+      if (req && typeof (req as Promise<void>).then === 'function') {
+        (req as Promise<void>)
+          .then(() => {
+            enteredNativeFsRef.current = true;
+          })
+          .catch(() => {
+            enteredNativeFsRef.current = false;
+          });
+      } else if (rootEl.webkitRequestFullscreen) {
+        enteredNativeFsRef.current = true;
+      }
+    } catch {
+      enteredNativeFsRef.current = false;
+    }
+  }, [isFullscreenMode]);
 
   useEffect(() => {
     preloadThemeItems(MATCH_THEMES[0].items);
@@ -170,19 +240,25 @@ function AppContent() {
     }
   };
 
+  const hideNavbarForArcadeFullscreen = isFullscreenMode && activeTab === 'arcade';
+
   return (
     <div className="min-h-screen bg-[#FFF5F8] text-slate-800 flex flex-col font-sans selection:bg-pink-200 selection:text-pink-900">
-      {/* 3-Zone Navbar */}
-      <Navbar
-        activeTab={activeTab}
-        onSelectTab={(tab) => handleSelectAndScroll(tab, false)}
-        onQuickAction={() => handleSelectAndScroll('arcade', true)}
-        onOpenShare={() => setIsShareModalOpen(true)}
-        onOpenLeaderboard={() => openLeaderboard('global')}
-        onOpenAdmin={() => openAdminModal()}
-        onOpenVisitors={() => openAdminModal('visitors')}
-        onOpenProfile={() => setIsProfileModalOpen(true)}
-      />
+      {/* 3-Zone Navbar (hidden during distraction-free Arcade fullscreen) */}
+      {!hideNavbarForArcadeFullscreen && (
+        <Navbar
+          activeTab={activeTab}
+          onSelectTab={(tab) => handleSelectAndScroll(tab, false)}
+          onQuickAction={() => handleSelectAndScroll('arcade', true)}
+          onOpenShare={() => setIsShareModalOpen(true)}
+          onOpenLeaderboard={() => openLeaderboard('global')}
+          onOpenAdmin={() => openAdminModal()}
+          onOpenVisitors={() => openAdminModal('visitors')}
+          onOpenProfile={() => setIsProfileModalOpen(true)}
+          isFullscreen={isFullscreenMode}
+          onToggleFullscreen={handleToggleFullscreen}
+        />
+      )}
 
       {/* Cloud Error / Quota Notice Banner */}
       {cloudError && (
@@ -244,16 +320,19 @@ function AppContent() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 pb-14">
+      <main className={`flex-1 ${isFullscreenMode ? 'pb-6' : 'pb-14'}`}>
         {/* Pinned Top Notice Board: Birthday Blessing & Confession Board */}
-        <DailyNoticeBoard
-          onOpenAdmin={() => openAdminModal()}
-          onOpenVisitors={() => openAdminModal('visitors')}
-          onOpenSubmit={(t) => openNoticeSubmit(t)}
-        />
+        {!isFullscreenMode && (
+          <DailyNoticeBoard
+            onOpenAdmin={() => openAdminModal()}
+            onOpenVisitors={() => openAdminModal('visitors')}
+            onOpenSubmit={(t) => openNoticeSubmit(t)}
+          />
+        )}
 
         {/* Hero Showcase Section with Pastel Pink Theme */}
-        <section className="relative overflow-hidden border-b border-pink-100 bg-gradient-to-b from-pink-100/70 via-rose-50/50 to-[#FFF5F8] py-5 sm:py-6 px-4 sm:px-6">
+        {!isFullscreenMode && (
+          <section className="relative overflow-hidden border-b border-pink-100 bg-gradient-to-b from-pink-100/70 via-rose-50/50 to-[#FFF5F8] py-5 sm:py-6 px-4 sm:px-6">
           <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
             {/* Left Column: Title and Subtitle */}
             <div className="lg:col-span-7 space-y-3.5">
@@ -289,7 +368,7 @@ function AppContent() {
                 >
                   <Gamepad2 className={`w-4 h-4 mb-1.5 ${activeTab === 'arcade' ? 'text-pink-500' : 'text-slate-400'}`} />
                   <span className="text-xs font-bold text-slate-800 block">糖果遊戲廳</span>
-                  <span className="text-[10px] text-pink-500 font-bold">8款配對＆新玩法</span>
+                  <span className="text-[10px] text-pink-500 font-bold">6款配對＆新玩法</span>
                 </button>
 
                 <button
@@ -387,7 +466,8 @@ function AppContent() {
               </div>
             </div>
           </div>
-        </section>
+          </section>
+        )}
 
         {/* Preserved Tab Panels with Lazy-Loaded Heavy Arcade & Collection Modules */}
         <section id="game-workspace" className="mt-2 scroll-mt-16">
@@ -405,6 +485,8 @@ function AppContent() {
                 onOpenMyRecords={() => openLeaderboard('mine')}
                 onOpenCollection={() => handleSelectAndScroll('collection', true)}
                 isActiveTab={activeTab === 'arcade'}
+                isFullscreen={isFullscreenMode}
+                onToggleFullscreen={handleToggleFullscreen}
               />
             </Suspense>
           </div>
@@ -437,23 +519,25 @@ function AppContent() {
       <OfflineIndicator />
 
       {/* Minimalist Pastel Pink Footer */}
-      <footer className="border-t border-pink-200/70 py-6 px-4 bg-white/70 text-xs text-slate-500">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <span className="text-pink-600 font-bold">PairMaster</span>
-            <span aria-hidden="true">·</span>
-            <span>粉系萌萌配對平台</span>
-            <span aria-hidden="true">·</span>
-            <span>雲端即時同步版</span>
-          </div>
+      {!isFullscreenMode && (
+        <footer className="border-t border-pink-200/70 py-6 px-4 bg-white/70 text-xs text-slate-500">
+          <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <span className="text-pink-600 font-bold">PairMaster</span>
+              <span aria-hidden="true">·</span>
+              <span>粉系萌萌配對平台</span>
+              <span aria-hidden="true">·</span>
+              <span>雲端即時同步版</span>
+            </div>
 
-          <div className="flex items-center gap-4">
-            <span className="hover:text-pink-600 transition-colors">Web Audio 萌趣合成音效</span>
-            <span aria-hidden="true">·</span>
-            <span>© 2026 PairMaster</span>
+            <div className="flex items-center gap-4">
+              <span className="hover:text-pink-600 transition-colors">Web Audio 萌趣合成音效</span>
+              <span aria-hidden="true">·</span>
+              <span>© 2026 PairMaster</span>
+            </div>
           </div>
-        </div>
-      </footer>
+        </footer>
+      )}
     </div>
   );
 }
