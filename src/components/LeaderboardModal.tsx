@@ -101,7 +101,7 @@ const THEME_NAME_MAP = new Map<string, string>([
   ['candy-conveyor', '奇蹟甜品屋'],
   ['candy-tower', '無盡糖果高塔'],
   ['candy-duel', '同盤好友 PK'],
-  ['candy-crush', '糖果三消大作戰'],
+  ['candy-crush', '精靈星願碰碰樂'],
 ]);
 
 function resolveThemeName(themeId: string, storedName?: string): string {
@@ -523,7 +523,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 ['all', '全部'],
                 ['flip', '翻牌記憶'],
                 ['link', '連連看'],
-                ['crush', '糖果三消'],
+                ['crush', '精靈碰碰樂'],
                 ['merge', '合成大精靈'],
                 ['cpstack', 'CP 疊疊消'],
                 ['conveyor', '甜品輸送帶'],

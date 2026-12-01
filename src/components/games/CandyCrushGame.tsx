@@ -19,6 +19,8 @@ import {
   Crown,
   LogIn,
   CheckCircle2,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { soundFx } from '../../utils/audio';
 import { useFirebase } from '../../contexts/FirebaseContext';
@@ -763,6 +765,7 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
   const [levelSyncStatus, setLevelSyncStatus] = useState<'cloud' | 'local' | null>(null);
   const [bonusCardName, setBonusCardName] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [isMuted, setIsMuted] = useState<boolean>(() => soundFx.getIsMuted());
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const spritesRef = useRef<CandySpriteBank | null>(null);
@@ -845,6 +848,7 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
   // Preload & process the 6 Kingdom Spirit glossy candy medallions once
   useEffect(() => {
     mountedRef.current = true;
+    const unsubscribeAudio = soundFx.subscribe(setIsMuted);
     void loadCandySprites().then((bank) => {
       if (mountedRef.current) {
         spritesRef.current = bank;
@@ -852,6 +856,7 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
     });
     return () => {
       mountedRef.current = false;
+      unsubscribeAudio();
     };
   }, []);
 
@@ -904,10 +909,10 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
       setIsLockedAnimating(false);
 
       if (won) {
-        soundFx.playVictory();
+        soundFx.playCrushVictory();
         confetti({ particleCount: 95, spread: 80, origin: { y: 0.6 } });
       } else {
-        soundFx.playMatchSuccess(2);
+        soundFx.playCrushMatch(2);
       }
 
       const stars =
@@ -964,7 +969,7 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
       void saveGameScore({
         gameMode: 'crush',
         themeId: 'candy-crush',
-        themeName: '糖果精靈消消樂',
+        themeName: '精靈星願碰碰樂',
         difficultyId: mode.id,
         score: grandTotal,
         timeSec: Math.max(1, elapsedRef.current),
@@ -1024,9 +1029,9 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
         setMaxCombo(nextCombo);
       }
 
-      soundFx.playMatchSuccess(Math.min(nextCombo, 5));
+      soundFx.playCrushMatch(Math.min(nextCombo, 6));
       if (triggeredSpecials.length > 0 || spawns.length > 0) {
-        soundFx.playPowerUp();
+        soundFx.playCrushPowerup();
       }
 
       const basePoints = toClear.size * 35 + spawns.length * 100;
@@ -1184,6 +1189,8 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
       if (!tileA || !tileB) return;
 
       if (!hasStarted) setHasStarted(true);
+      soundFx.unlockAudio();
+      soundFx.playCrushSwap();
       eng.lastMoveAt = performance.now();
       eng.selectedCell = null;
       eng.activeHint = null;
@@ -1453,11 +1460,11 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
               }
               tileA.special = 'normal';
               tileB.special = 'normal';
-              soundFx.playPowerUp();
+              soundFx.playCrushPowerup();
               confetti({ particleCount: 120, spread: 95, origin: { y: 0.6 } });
               triggerClearAndFall(allKeys, undefined, undefined, rays, {
                 text: 'Double Crush!',
-                subtext: '雙彩虹彩豆全盤大清場！',
+                subtext: '雙彩虹星願全盤大清場！',
               });
             }
             // Special Case 2: Color Bomb + Candy
@@ -1491,10 +1498,10 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
                   }
                 }
               }
-              soundFx.playPowerUp();
+              soundFx.playCrushPowerup();
               triggerClearAndFall(blastKeys, undefined, undefined, rays, {
                 text: 'Color Blast!',
-                subtext: `彩虹清場「${CANDY_KINDS[targetKind]?.name || '糖果'}」`,
+                subtext: `彩虹清場「${CANDY_KINDS[targetKind]?.name || '精靈'}」`,
               });
             }
             // Special Case 3: Special + Special Combo
@@ -1539,10 +1546,10 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
                   comboKeys.add(keyOf(k, c2));
                 }
               }
-              soundFx.playPowerUp();
+              soundFx.playCrushPowerup();
               triggerClearAndFall(comboKeys, undefined, undefined, undefined, {
                 text: 'Super Combo!',
-                subtext: '雙重特殊糖果大爆破！',
+                subtext: '雙重特殊精靈大爆破！',
               });
             }
             // Case 4: Standard match check
@@ -1551,7 +1558,7 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
               if (matched) {
                 consumeMove();
               } else {
-                soundFx.playMismatch();
+                soundFx.playCrushMismatch();
                 eng.board[r1][c1] = tileA;
                 eng.board[r2][c2] = tileB;
                 tileA.targetX = c1;
@@ -1587,7 +1594,7 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
                   eng.board,
                   activeModeRef.current.activeKindCount
                 );
-                soundFx.playPowerUp();
+                soundFx.playCrushPowerup();
                 setStatusNotice('盤面無可消除組合，自動甜心洗牌！');
                 window.setTimeout(() => {
                   if (mountedRef.current) setStatusNotice(null);
@@ -1980,6 +1987,7 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
   };
 
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    soundFx.unlockAudio();
     const eng = engineRef.current;
     if (eng.phase !== 'idle' || isGameOver || isPaused) return;
     const hit = getGridCoordsFromEvent(e);
@@ -2063,7 +2071,7 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
     if (hintCharges <= 0 || eng.phase !== 'idle' || isGameOver || isPaused) return;
     const move = findFirstValidMove(eng.board);
     if (!move) return;
-    soundFx.playPowerUp();
+    soundFx.playCrushPowerup();
     setHintCharges((h) => h - 1);
     eng.activeHint = move;
     eng.activeHintTimer = 2.8;
@@ -2073,7 +2081,7 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
   const handleUseShuffle = () => {
     const eng = engineRef.current;
     if (shuffleCharges <= 0 || eng.phase !== 'idle' || isGameOver || isPaused) return;
-    soundFx.playPowerUp();
+    soundFx.playCrushPowerup();
     setShuffleCharges((s) => s - 1);
     eng.selectedCell = null;
     eng.activeHint = null;
@@ -2109,7 +2117,7 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
           <div>
             <h2 className="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
               <CandySticker symbol="🍭" className="w-6 h-6" />
-              <span>糖果精靈消消樂（Candy Spirits Match-3）</span>
+              <span>精靈星願碰碰樂（Spirit Crush）</span>
             </h2>
             <p className="text-xs font-bold text-slate-500 mt-0.5">
               採用王國精靈登場！4 連消出條紋、T/L 型出包裝炸彈、5 連消出彩虹精靈球！
@@ -2400,7 +2408,28 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const muted = soundFx.toggleMute();
+                setIsMuted(muted);
+                if (!muted) {
+                  soundFx.unlockAudio();
+                  soundFx.playClick();
+                }
+              }}
+              className={`px-3 py-1.5 text-xs font-black rounded-xl border flex items-center gap-1 cursor-pointer transition-all ${
+                isMuted
+                  ? 'border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
+                  : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+              }`}
+              title={isMuted ? '開啟遊戲音效' : '靜音遊戲音效'}
+            >
+              {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+              <span>{isMuted ? '音效關' : '音效開'}</span>
+            </button>
+
             {hasStarted && !isGameOver && (
               <button
                 type="button"

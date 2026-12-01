@@ -24,7 +24,7 @@ export const VALID_GAME_MODES: readonly GameModeKey[] = [
 export const GAME_MODE_LABELS: Record<GameModeKey, string> = {
   flip: '翻牌記憶',
   link: '連連看',
-  crush: '糖果三消',
+  crush: '精靈碰碰樂',
   merge: '合成大精靈',
   cpstack: 'CP 疊疊消',
   conveyor: '甜品輸送帶',
@@ -99,8 +99,8 @@ export const ARCADE_GAMES_META: ArcadeGameMeta[] = [
   },
   {
     id: 'crush',
-    title: '糖果精靈消消樂',
-    shortTitle: '糖果三消',
+    title: '精靈星願碰碰樂',
+    shortTitle: '精靈碰碰樂',
     badge: 'NEW · 闖關升級',
     tagline: '王國精靈登場！設有無盡闖關升級模式，登入 Google 即可儲存進度不斷晉級！',
     accentGradient: 'from-pink-500 via-rose-400 to-amber-400',

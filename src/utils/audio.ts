@@ -30,7 +30,17 @@ type SfxKey =
   | 'match5'
   | 'mismatch'
   | 'powerup'
-  | 'link';
+  | 'link'
+  | 'crushSwap'
+  | 'crushMismatch'
+  | 'crushMatch1'
+  | 'crushMatch2'
+  | 'crushMatch3'
+  | 'crushMatch4'
+  | 'crushMatch5'
+  | 'crushMatch6'
+  | 'crushPowerup'
+  | 'crushVictory';
 
 const HAPPY_BIRTHDAY_MELODY: NoteSpec[] = [
   // Phrase 1: Hap-py birth-day to you
@@ -67,11 +77,13 @@ const HAPPY_BIRTHDAY_MELODY: NoteSpec[] = [
   { f: 698.46, d: 1.05, isFinal: true },
 ];
 
-function encodeWavDataUri(
-  floatSamples: Float32Array,
-  sampleRate: number,
-  targetPeak: number = 0.55
-): string {
+interface PcmSpec {
+  samples: Float32Array;
+  sampleRate: number;
+  peak: number;
+}
+
+function normalizeSamples(floatSamples: Float32Array, targetPeak: number): Float32Array {
   const numSamples = floatSamples.length;
   let maxAmp = 0;
   for (let i = 0; i < numSamples; i++) {
@@ -79,6 +91,20 @@ function encodeWavDataUri(
     if (abs > maxAmp) maxAmp = abs;
   }
   const norm = maxAmp > 0.0001 ? targetPeak / maxAmp : 0;
+  const out = new Float32Array(numSamples);
+  for (let i = 0; i < numSamples; i++) {
+    out[i] = Math.max(-1, Math.min(1, floatSamples[i] * norm));
+  }
+  return out;
+}
+
+function encodeWavDataUri(
+  floatSamples: Float32Array,
+  sampleRate: number,
+  targetPeak: number = 0.55
+): string {
+  const numSamples = floatSamples.length;
+  const normalized = normalizeSamples(floatSamples, targetPeak);
 
   const dataBytes = numSamples * 2;
   const totalBytes = 44 + dataBytes;
@@ -107,7 +133,7 @@ function encodeWavDataUri(
 
   let offset = 44;
   for (let i = 0; i < numSamples; i++) {
-    const clamped = Math.max(-1, Math.min(1, floatSamples[i] * norm));
+    const clamped = normalized[i];
     view.setInt16(offset, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
     offset += 2;
   }
@@ -125,13 +151,13 @@ function encodeWavDataUri(
 /**
  * Pure, gentle marimba/bubble tap (smooth sine fade-in/fade-out, zero aliasing or buzz)
  */
-function renderSoftPluckWav(
+function renderSoftPluckPcm(
   startFreq: number,
   endFreq: number,
   durationSec: number,
   peak: number = 0.45,
   sampleRate: number = 22050
-): string {
+): PcmSpec {
   const numSamples = Math.ceil(durationSec * sampleRate);
   const samples = new Float32Array(numSamples);
   let phase = 0;
@@ -149,18 +175,18 @@ function renderSoftPluckWav(
     samples[i] = Math.sin(phase) * envAttack * envEnd * envDecay;
   }
 
-  return encodeWavDataUri(samples, sampleRate, peak);
+  return { samples: normalizeSamples(samples, peak), sampleRate, peak };
 }
 
 /**
  * Sweet glockenspiel / music-box notes with smooth fade-out tail (zero clicks)
  */
-function renderBellNotesWav(
+function renderBellNotesPcm(
   notes: Array<{ f: number; offset: number; dur: number; shimmer?: number }>,
   totalSec: number,
   peak: number = 0.52,
   sampleRate: number = 22050
-): string {
+): PcmSpec {
   const numSamples = Math.ceil(totalSec * sampleRate);
   const samples = new Float32Array(numSamples);
 
@@ -186,7 +212,102 @@ function renderBellNotesWav(
     }
   }
 
-  return encodeWavDataUri(samples, sampleRate, peak);
+  return { samples: normalizeSamples(samples, peak), sampleRate, peak };
+}
+
+/**
+ * Cute bouncy jelly / water-bubble pitch glide (smooth keyframe curve, playful cartoon feel)
+ */
+function renderJellyBoopPcm(
+  keyframes: Array<{ t: number; f: number }>,
+  totalSec: number,
+  peak: number = 0.52,
+  sampleRate: number = 22050
+): PcmSpec {
+  const numSamples = Math.ceil(totalSec * sampleRate);
+  const samples = new Float32Array(numSamples);
+  let phase = 0;
+  const attackSamples = Math.max(1, Math.floor(0.006 * sampleRate));
+  const tailSamples = Math.max(1, Math.floor(0.016 * sampleRate));
+
+  const sampleFreqAt = (sec: number) => {
+    if (keyframes.length === 0) return 520;
+    if (sec <= keyframes[0].t) return keyframes[0].f;
+    for (let k = 0; k < keyframes.length - 1; k++) {
+      const a = keyframes[k];
+      const b = keyframes[k + 1];
+      if (sec <= b.t) {
+        const u = Math.max(0, Math.min(1, (sec - a.t) / Math.max(0.0001, b.t - a.t)));
+        const smooth = u * u * (3 - 2 * u);
+        return a.f + (b.f - a.f) * smooth;
+      }
+    }
+    return keyframes[keyframes.length - 1].f;
+  };
+
+  for (let i = 0; i < numSamples; i++) {
+    const t = i / sampleRate;
+    const progress = i / numSamples;
+    const freq = sampleFreqAt(t);
+    phase += (2 * Math.PI * freq) / sampleRate;
+
+    const envAttack = i < attackSamples ? i / attackSamples : 1;
+    const envEnd = i > numSamples - tailSamples ? (numSamples - i) / tailSamples : 1;
+    const envDecay = Math.exp(-progress * 2.4);
+
+    const wave =
+      Math.sin(phase) * 0.72 +
+      Math.sin(phase * 2) * 0.22 * Math.exp(-progress * 3.0) +
+      Math.sin(phase * 3) * 0.06 * Math.exp(-progress * 5.5);
+    samples[i] = wave * envAttack * envEnd * envDecay;
+  }
+
+  return { samples: normalizeSamples(samples, peak), sampleRate, peak };
+}
+
+/**
+ * Dreamy celesta / music-box chimes with delicate chorus shimmer & optional cute bubble pop transient
+ */
+function renderCuteCelestaPcm(
+  notes: Array<{ f: number; offset: number; dur: number; pop?: boolean; warmPad?: boolean }>,
+  totalSec: number,
+  peak: number = 0.56,
+  sampleRate: number = 22050
+): PcmSpec {
+  const numSamples = Math.ceil(totalSec * sampleRate);
+  const samples = new Float32Array(numSamples);
+
+  for (const note of notes) {
+    const startIdx = Math.floor(note.offset * sampleRate);
+    const noteSamples = Math.floor(note.dur * sampleRate);
+    const attackSamples = Math.max(1, Math.floor(0.006 * sampleRate));
+    const tailSamples = Math.max(1, Math.floor(0.03 * sampleRate));
+
+    for (let i = 0; i < noteSamples; i++) {
+      const idx = startIdx + i;
+      if (idx >= numSamples) break;
+      const t = i / sampleRate;
+      const envAttack = i < attackSamples ? i / attackSamples : 1;
+      const envEnd = i > noteSamples - tailSamples ? (noteSamples - i) / tailSamples : 1;
+      const envDecay = Math.exp(-t * (note.warmPad ? 2.6 : 5.2 / Math.max(note.dur, 0.14)));
+
+      let s =
+        Math.sin(2 * Math.PI * note.f * t) * 0.56 +
+        Math.sin(2 * Math.PI * (note.f + 1.6) * t) * 0.14 +
+        Math.sin(2 * Math.PI * note.f * 2 * t) * 0.22 * Math.exp(-t * 8.5) +
+        Math.sin(2 * Math.PI * note.f * 3 * t) * 0.08 * Math.exp(-t * 14);
+
+      if (note.pop && t < 0.026) {
+        const popProgress = t / 0.026;
+        const popFreq = note.f * (0.72 + popProgress * 0.65);
+        s += Math.sin(2 * Math.PI * popFreq * t) * 0.35 * (1 - popProgress);
+      }
+
+      samples[idx] += s * envAttack * envEnd * envDecay;
+    }
+  }
+
+  return { samples: normalizeSamples(samples, peak), sampleRate, peak };
 }
 
 export interface HappyBirthdayBufferSpec {
@@ -261,16 +382,13 @@ export function getHappyBirthdayBufferSpec(): HappyBirthdayBufferSpec {
   };
 }
 
-function renderHappyBirthdayWav(): string {
-  const { samples, sampleRate } = getHappyBirthdayBufferSpec();
-  return encodeWavDataUri(samples, sampleRate, 0.62);
-}
-
 class SoundEffects {
   private ctx: AudioContext | null = null;
   private isMuted: boolean = false;
   private listeners: Set<(muted: boolean) => void> = new Set();
 
+  private sfxPcms: Partial<Record<SfxKey | 'victory' | 'birthday' | 'silent', PcmSpec>> = {};
+  private sfxAudioBuffers: Partial<Record<SfxKey | 'victory', AudioBuffer>> = {};
   private sfxUris: Partial<Record<SfxKey | 'victory' | 'birthday' | 'silent', string>> = {};
   private sfxPools: Partial<Record<SfxKey, HTMLAudioElement[]>> = {};
   private sfxPoolCursor: Record<SfxKey, number> = {
@@ -284,6 +402,16 @@ class SoundEffects {
     mismatch: 0,
     powerup: 0,
     link: 0,
+    crushSwap: 0,
+    crushMismatch: 0,
+    crushMatch1: 0,
+    crushMatch2: 0,
+    crushMatch3: 0,
+    crushMatch4: 0,
+    crushMatch5: 0,
+    crushMatch6: 0,
+    crushPowerup: 0,
+    crushVictory: 0,
   };
 
   private victoryAudio: HTMLAudioElement | null = null;
@@ -340,96 +468,92 @@ class SoundEffects {
     }
   }
 
-  private getUri(key: SfxKey | 'victory' | 'birthday' | 'silent'): string {
-    if (this.sfxUris[key]) return this.sfxUris[key]!;
+  private getPcmSpec(key: SfxKey | 'victory' | 'birthday' | 'silent'): PcmSpec {
+    if (this.sfxPcms[key]) return this.sfxPcms[key]!;
 
-    let uri = '';
+    let spec: PcmSpec;
     switch (key) {
       case 'silent':
-        uri = encodeWavDataUri(new Float32Array(400), 22050, 0);
+        spec = { samples: new Float32Array(400), sampleRate: 22050, peak: 0 };
         break;
       case 'click':
-        // Crisp light marimba UI tap
-        uri = renderSoftPluckWav(740, 520, 0.048, 0.36);
+        spec = renderSoftPluckPcm(740, 520, 0.048, 0.38);
         break;
       case 'flip':
-        // Light upward airy card-turn pop
-        uri = renderSoftPluckWav(390, 580, 0.072, 0.42);
+        spec = renderSoftPluckPcm(390, 580, 0.072, 0.44);
         break;
       case 'mismatch':
-        // Gentle two-note marimba "E4 -> C4"
-        uri = renderBellNotesWav(
+        spec = renderBellNotesPcm(
           [
             { f: 329.63, offset: 0, dur: 0.09, shimmer: 0.04 },
             { f: 261.63, offset: 0.08, dur: 0.14, shimmer: 0.04 },
           ],
           0.24,
-          0.42
+          0.44
         );
         break;
       case 'link':
-        // Crisp musical 2-note chime G5 -> C6
-        uri = renderBellNotesWav(
+        spec = renderBellNotesPcm(
           [
             { f: 783.99, offset: 0, dur: 0.09, shimmer: 0.1 },
             { f: 1046.5, offset: 0.045, dur: 0.14, shimmer: 0.14 },
           ],
           0.2,
-          0.46
+          0.48
         );
         break;
       case 'match1':
-        uri = renderBellNotesWav(
+        spec = renderBellNotesPcm(
           [
             { f: 523.25, offset: 0, dur: 0.22 },
             { f: 659.25, offset: 0.06, dur: 0.28 },
           ],
           0.36,
-          0.52
+          0.54
         );
         break;
       case 'match2':
-        uri = renderBellNotesWav(
+        spec = renderBellNotesPcm(
           [
             { f: 587.33, offset: 0, dur: 0.22 },
             { f: 739.99, offset: 0.06, dur: 0.28 },
           ],
           0.36,
-          0.52
+          0.54
         );
         break;
       case 'match3':
-        uri = renderBellNotesWav(
+        spec = renderBellNotesPcm(
           [
             { f: 659.25, offset: 0, dur: 0.22 },
             { f: 830.61, offset: 0.06, dur: 0.28 },
           ],
           0.36,
-          0.52
+          0.54
         );
         break;
       case 'match4':
-        uri = renderBellNotesWav(
+        spec = renderBellNotesPcm(
           [
             { f: 783.99, offset: 0, dur: 0.22 },
             { f: 987.77, offset: 0.06, dur: 0.28 },
           ],
           0.36,
-          0.52
+          0.54
         );
         break;
       case 'match5':
-        uri = renderBellNotesWav(
+        spec = renderBellNotesPcm(
           [
             { f: 880.0, offset: 0, dur: 0.22 },
             { f: 1046.5, offset: 0.06, dur: 0.3 },
           ],
           0.38,
-          0.52
+          0.54
         );
         break;
       case 'powerup':
-        uri = renderBellNotesWav(
+        spec = renderBellNotesPcm(
           [
             { f: 587.33, offset: 0, dur: 0.14 },
             { f: 739.99, offset: 0.045, dur: 0.16 },
@@ -437,11 +561,11 @@ class SoundEffects {
             { f: 1174.66, offset: 0.135, dur: 0.24 },
           ],
           0.39,
-          0.48
+          0.5
         );
         break;
       case 'victory':
-        uri = renderBellNotesWav(
+        spec = renderBellNotesPcm(
           [
             { f: 523.25, offset: 0, dur: 0.14 },
             { f: 659.25, offset: 0.11, dur: 0.14 },
@@ -451,14 +575,150 @@ class SoundEffects {
             { f: 783.99, offset: 0.33, dur: 0.44, shimmer: 0 },
           ],
           0.8,
+          0.58
+        );
+        break;
+      case 'crushSwap':
+        spec = renderJellyBoopPcm(
+          [
+            { t: 0, f: 430 },
+            { t: 0.038, f: 610 },
+            { t: 0.078, f: 810 },
+          ],
+          0.088,
+          0.46
+        );
+        break;
+      case 'crushMismatch':
+        spec = renderJellyBoopPcm(
+          [
+            { t: 0, f: 470 },
+            { t: 0.065, f: 300 },
+            { t: 0.13, f: 380 },
+            { t: 0.21, f: 255 },
+          ],
+          0.22,
+          0.48
+        );
+        break;
+      case 'crushMatch1':
+        spec = renderCuteCelestaPcm(
+          [
+            { f: 523.25, offset: 0, dur: 0.18, pop: true },
+            { f: 659.25, offset: 0.042, dur: 0.2 },
+            { f: 783.99, offset: 0.084, dur: 0.28 },
+          ],
+          0.38,
+          0.54
+        );
+        break;
+      case 'crushMatch2':
+        spec = renderCuteCelestaPcm(
+          [
+            { f: 587.33, offset: 0, dur: 0.18, pop: true },
+            { f: 739.99, offset: 0.038, dur: 0.2 },
+            { f: 880.0, offset: 0.076, dur: 0.22 },
+            { f: 1174.66, offset: 0.114, dur: 0.3 },
+          ],
+          0.43,
           0.56
         );
         break;
-      case 'birthday':
-        uri = renderHappyBirthdayWav();
+      case 'crushMatch3':
+        spec = renderCuteCelestaPcm(
+          [
+            { f: 659.25, offset: 0, dur: 0.18, pop: true },
+            { f: 830.61, offset: 0.036, dur: 0.2 },
+            { f: 987.77, offset: 0.072, dur: 0.22 },
+            { f: 1318.51, offset: 0.108, dur: 0.32 },
+          ],
+          0.44,
+          0.56
+        );
         break;
+      case 'crushMatch4':
+        spec = renderCuteCelestaPcm(
+          [
+            { f: 783.99, offset: 0, dur: 0.18, pop: true },
+            { f: 987.77, offset: 0.034, dur: 0.2 },
+            { f: 1174.66, offset: 0.068, dur: 0.22 },
+            { f: 1567.98, offset: 0.102, dur: 0.34 },
+          ],
+          0.46,
+          0.58
+        );
+        break;
+      case 'crushMatch5':
+        spec = renderCuteCelestaPcm(
+          [
+            { f: 880.0, offset: 0, dur: 0.18, pop: true },
+            { f: 1108.73, offset: 0.032, dur: 0.2 },
+            { f: 1318.51, offset: 0.064, dur: 0.22 },
+            { f: 1760.0, offset: 0.096, dur: 0.36 },
+          ],
+          0.48,
+          0.58
+        );
+        break;
+      case 'crushMatch6':
+        spec = renderCuteCelestaPcm(
+          [
+            { f: 1046.5, offset: 0, dur: 0.18, pop: true },
+            { f: 1318.51, offset: 0.03, dur: 0.2 },
+            { f: 1567.98, offset: 0.06, dur: 0.22 },
+            { f: 1975.53, offset: 0.09, dur: 0.24 },
+            { f: 2093.0, offset: 0.12, dur: 0.38 },
+          ],
+          0.52,
+          0.6
+        );
+        break;
+      case 'crushPowerup':
+        spec = renderCuteCelestaPcm(
+          [
+            { f: 392.0, offset: 0, dur: 0.26, pop: true, warmPad: true },
+            { f: 783.99, offset: 0.02, dur: 0.18, pop: true },
+            { f: 1046.5, offset: 0.055, dur: 0.2 },
+            { f: 1318.51, offset: 0.09, dur: 0.24 },
+            { f: 1567.98, offset: 0.125, dur: 0.28 },
+            { f: 2093.0, offset: 0.16, dur: 0.36 },
+          ],
+          0.54,
+          0.6
+        );
+        break;
+      case 'crushVictory':
+        spec = renderCuteCelestaPcm(
+          [
+            { f: 523.25, offset: 0, dur: 0.14, pop: true },
+            { f: 659.25, offset: 0.09, dur: 0.14 },
+            { f: 783.99, offset: 0.18, dur: 0.14 },
+            { f: 1046.5, offset: 0.27, dur: 0.18 },
+            { f: 880.0, offset: 0.39, dur: 0.14 },
+            { f: 1046.5, offset: 0.5, dur: 0.52, warmPad: true },
+            { f: 523.25, offset: 0.5, dur: 0.52, warmPad: true },
+            { f: 659.25, offset: 0.5, dur: 0.52, warmPad: true },
+            { f: 783.99, offset: 0.5, dur: 0.52, warmPad: true },
+          ],
+          1.05,
+          0.62
+        );
+        break;
+      case 'birthday': {
+        const b = getHappyBirthdayBufferSpec();
+        spec = { samples: b.samples, sampleRate: b.sampleRate, peak: 0.62 };
+        break;
+      }
     }
 
+    this.sfxPcms[key] = spec;
+    return spec;
+  }
+
+  private getUri(key: SfxKey | 'victory' | 'birthday' | 'silent'): string {
+    if (this.sfxUris[key]) return this.sfxUris[key]!;
+    const spec = this.getPcmSpec(key);
+    const uri = encodeWavDataUri(spec.samples, spec.sampleRate, spec.peak);
     this.sfxUris[key] = uri;
     return uri;
   }
@@ -486,13 +746,16 @@ class SoundEffects {
     return this.victoryAudio;
   }
 
+  public unlockAudio() {
+    this.unlockDelayedAudioElements();
+  }
+
   private unlockDelayedAudioElements() {
     if (this.isMuted || typeof window === 'undefined') return;
     this.enablePlaybackAudioSession();
 
-    if (this.ctx && this.ctx.state === 'suspended') {
-      void this.ctx.resume().catch(() => {});
-    }
+    // Always initialize & resume Web Audio AudioContext synchronously inside user gestures
+    this.initContext();
 
     if (!this.victoryUnlocked && !this.victoryUnlockInFlight) {
       this.victoryUnlockInFlight = true;
@@ -527,6 +790,8 @@ class SoundEffects {
       this.unlockDelayedAudioElements();
     };
 
+    window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+    window.addEventListener('touchstart', unlock, { capture: true, passive: true });
     window.addEventListener('touchend', unlock, { capture: true, passive: true });
     window.addEventListener('click', unlock, { capture: true, passive: true });
     window.addEventListener('keydown', unlock, { capture: true });
@@ -546,6 +811,32 @@ class SoundEffects {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
+  }
+
+  private playWebAudioBuffer(key: SfxKey | 'victory', volume: number): boolean {
+    const ctx = this.initContext();
+    if (!ctx || (ctx.state as string) !== 'running') return false;
+
+    try {
+      let buf = this.sfxAudioBuffers[key];
+      if (!buf) {
+        const spec = this.getPcmSpec(key);
+        buf = ctx.createBuffer(1, spec.samples.length, spec.sampleRate);
+        buf.getChannelData(0).set(spec.samples);
+        this.sfxAudioBuffers[key] = buf;
+      }
+
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(Math.max(0.05, Math.min(1, volume)), ctx.currentTime);
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(0);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   private playWebAudioTone(freq: number, dur: number, type: OscillatorType = 'sine', vol: number = 0.15) {
@@ -569,6 +860,12 @@ class SoundEffects {
     if (this.isMuted || typeof window === 'undefined') return;
     this.enablePlaybackAudioSession();
 
+    // Primary: zero-latency polyphonic Web Audio PCM buffer (works reliably inside rAF animations & swipes!)
+    if (this.playWebAudioBuffer(key, volume)) {
+      return;
+    }
+
+    // Secondary: HTML5 <audio> pool (great when AudioContext is resuming)
     try {
       const pool = this.getPool(key);
       const idx = this.sfxPoolCursor[key];
@@ -640,9 +937,34 @@ class SoundEffects {
     this.playSfx('link', 0.56, 784);
   }
 
+  public playCrushSwap() {
+    this.playSfx('crushSwap', 0.54, 620);
+  }
+
+  public playCrushMismatch() {
+    this.playSfx('crushMismatch', 0.52, 320);
+  }
+
+  public playCrushMatch(combo: number = 1) {
+    const step = Math.min(6, Math.max(1, combo)) as 1 | 2 | 3 | 4 | 5 | 6;
+    this.playSfx(`crushMatch${step}`, 0.64, 784);
+  }
+
+  public playCrushPowerup() {
+    this.playSfx('crushPowerup', 0.66, 1046.5);
+  }
+
+  public playCrushVictory() {
+    this.playSfx('crushVictory', 0.68, 1046.5);
+  }
+
   public playVictory() {
     if (this.isMuted || typeof window === 'undefined') return;
     this.enablePlaybackAudioSession();
+
+    if (this.playWebAudioBuffer('victory', 0.7)) {
+      return;
+    }
 
     try {
       const el = this.getVictoryAudio();
