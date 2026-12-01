@@ -289,7 +289,7 @@ function AppContent() {
                 >
                   <Gamepad2 className={`w-4 h-4 mb-1.5 ${activeTab === 'arcade' ? 'text-pink-500' : 'text-slate-400'}`} />
                   <span className="text-xs font-bold text-slate-800 block">糖果遊戲廳</span>
-                  <span className="text-[10px] text-pink-500 font-bold">7款配對＆新玩法</span>
+                  <span className="text-[10px] text-pink-500 font-bold">8款配對＆新玩法</span>
                 </button>
 
                 <button

@@ -83,7 +83,7 @@ service cloud.firestore {
     // 3. Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'avatarSpiritId', 'favoriteMbti', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'avatarSpiritId', 'favoriteMbti', 'crushLevel', 'crushTotalStars', 'crushClearedCount', 'createdAt', 'updatedAt'])
         && data.uid is string
         && isValidId(data.uid)
         && data.uid == request.auth.uid
@@ -94,6 +94,9 @@ service cloud.firestore {
         && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
         && (!('avatarSpiritId' in data) || isValidOptionalSpiritId(data.avatarSpiritId))
         && (!('favoriteMbti' in data) || (data.favoriteMbti is string && data.favoriteMbti.size() == 4 && data.favoriteMbti.matches('^[EI][SN][TF][JP]$')))
+        && (!('crushLevel' in data) || (data.crushLevel is int && data.crushLevel >= 1 && data.crushLevel <= 99999))
+        && (!('crushTotalStars' in data) || (data.crushTotalStars is int && data.crushTotalStars >= 0 && data.crushTotalStars <= 300000))
+        && (!('crushClearedCount' in data) || (data.crushClearedCount is int && data.crushClearedCount >= 0 && data.crushClearedCount <= 99999))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -105,7 +108,7 @@ service cloud.firestore {
         && isValidId(data.userId)
         && data.userId == request.auth.uid
         && data.userId == userId
-        && data.gameMode in ['flip', 'link', 'merge', 'cpstack', 'conveyor', 'tower', 'duel']
+        && data.gameMode in ['flip', 'link', 'merge', 'cpstack', 'conveyor', 'tower', 'duel', 'crush']
         && data.themeId is string
         && data.themeId.size() >= 1
         && data.themeId.size() <= 64
@@ -212,7 +215,7 @@ service cloud.firestore {
         && data.displayName.size() >= 1
         && data.displayName.size() <= 60
         && (!('avatarSpiritId' in data) || isValidOptionalSpiritId(data.avatarSpiritId))
-        && data.gameMode in ['flip', 'link', 'merge', 'cpstack', 'conveyor', 'tower', 'duel']
+        && data.gameMode in ['flip', 'link', 'merge', 'cpstack', 'conveyor', 'tower', 'duel', 'crush']
         && data.themeId is string
         && data.themeId.size() >= 1
         && data.themeId.size() <= 64
@@ -423,7 +426,10 @@ service cloud.firestore {
       allow update: if isVerifiedOwner(userId)
         && isValidId(userId)
         && isValidUserProfile(incoming(), userId)
-        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'avatarSpiritId', 'favoriteMbti', 'updatedAt'])
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'avatarSpiritId', 'favoriteMbti', 'crushLevel', 'crushTotalStars', 'crushClearedCount', 'updatedAt'])
+        && (!('crushLevel' in existing()) || !('crushLevel' in incoming()) || incoming().crushLevel >= existing().crushLevel)
+        && (!('crushTotalStars' in existing()) || !('crushTotalStars' in incoming()) || incoming().crushTotalStars >= existing().crushTotalStars)
+        && (!('crushClearedCount' in existing()) || !('crushClearedCount' in incoming()) || incoming().crushClearedCount >= existing().crushClearedCount)
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time;

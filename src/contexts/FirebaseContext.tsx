@@ -389,6 +389,55 @@ export interface UpdateMyProfileInput {
   favoriteMbti?: string;
 }
 
+export interface CrushLevelProgress {
+  level: number;
+  totalStars: number;
+  clearedCount: number;
+}
+
+const DEFAULT_CRUSH_PROGRESS: CrushLevelProgress = {
+  level: 1,
+  totalStars: 0,
+  clearedCount: 0,
+};
+
+function readLocalCrushProgress(uidKey: string): CrushLevelProgress {
+  if (typeof window === 'undefined') return { ...DEFAULT_CRUSH_PROGRESS };
+  try {
+    const raw = localStorage.getItem(`pairmaster_crush_level_progress_v1_${uidKey || 'guest'}`);
+    if (!raw) return { ...DEFAULT_CRUSH_PROGRESS };
+    const parsed = JSON.parse(raw) as Partial<CrushLevelProgress>;
+    return {
+      level:
+        typeof parsed.level === 'number' && Number.isFinite(parsed.level)
+          ? Math.max(1, Math.min(99999, Math.floor(parsed.level)))
+          : 1,
+      totalStars:
+        typeof parsed.totalStars === 'number' && Number.isFinite(parsed.totalStars)
+          ? Math.max(0, Math.min(300000, Math.floor(parsed.totalStars)))
+          : 0,
+      clearedCount:
+        typeof parsed.clearedCount === 'number' && Number.isFinite(parsed.clearedCount)
+          ? Math.max(0, Math.min(99999, Math.floor(parsed.clearedCount)))
+          : 0,
+    };
+  } catch {
+    return { ...DEFAULT_CRUSH_PROGRESS };
+  }
+}
+
+function writeLocalCrushProgress(uidKey: string, prog: CrushLevelProgress) {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(
+      `pairmaster_crush_level_progress_v1_${uidKey || 'guest'}`,
+      JSON.stringify(prog)
+    );
+  } catch {
+    // ignore quota errors
+  }
+}
+
 interface FirebaseContextValue {
   user: User | null;
   isVerifiedGoogleUser: boolean;
@@ -397,6 +446,8 @@ interface FirebaseContextValue {
   gameDisplayName: string;
   avatarSpiritId: string;
   favoriteMbti: string;
+  crushProgress: CrushLevelProgress;
+  saveCrushLevelProgress: (next: CrushLevelProgress) => Promise<'cloud' | 'local'>;
   authReady: boolean;
   isAuthBusy: boolean;
   cloudError: string | null;
@@ -535,6 +586,9 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [profileDisplayName, setProfileDisplayName] = useState<string>('');
   const [avatarSpiritId, setAvatarSpiritId] = useState<string>('');
   const [favoriteMbti, setFavoriteMbti] = useState<string>('');
+  const [crushProgress, setCrushProgress] = useState<CrushLevelProgress>(() =>
+    readLocalCrushProgress('guest')
+  );
   const [adminUsers, setAdminUsers] = useState<AdminUserRecord[]>([]);
   const [rawNotices, setRawNotices] = useState<DailyNotice[]>([]);
   const [todayScheduledBirthday, setTodayScheduledBirthday] = useState<DailyNotice | null>(null);
@@ -663,11 +717,21 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           let finalName = defaultName;
           let nextSpiritId = isSuper ? 'cs2' : '';
           let nextMbti = '';
+          const guestProg = readLocalCrushProgress('guest');
+          const uidLocalProg = readLocalCrushProgress(currentUser.uid);
+          let nextCrushProg: CrushLevelProgress = {
+            level: Math.max(1, uidLocalProg.level, guestProg.level),
+            totalStars: Math.max(0, uidLocalProg.totalStars, guestProg.totalStars),
+            clearedCount: Math.max(0, uidLocalProg.clearedCount, guestProg.clearedCount),
+          };
 
           if (!snap.exists()) {
             const payload: Record<string, unknown> = {
               uid: currentUser.uid,
               displayName: defaultName,
+              crushLevel: nextCrushProg.level,
+              crushTotalStars: nextCrushProg.totalStars,
+              crushClearedCount: nextCrushProg.clearedCount,
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
             };
@@ -695,6 +759,27 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 ? existing.favoriteMbti
                 : '';
 
+            const cloudLevel =
+              typeof existing.crushLevel === 'number' && Number.isFinite(existing.crushLevel)
+                ? Math.max(1, Math.min(99999, Math.floor(existing.crushLevel)))
+                : 1;
+            const cloudStars =
+              typeof existing.crushTotalStars === 'number' &&
+              Number.isFinite(existing.crushTotalStars)
+                ? Math.max(0, Math.min(300000, Math.floor(existing.crushTotalStars)))
+                : 0;
+            const cloudCleared =
+              typeof existing.crushClearedCount === 'number' &&
+              Number.isFinite(existing.crushClearedCount)
+                ? Math.max(0, Math.min(99999, Math.floor(existing.crushClearedCount)))
+                : 0;
+
+            nextCrushProg = {
+              level: Math.max(cloudLevel, nextCrushProg.level),
+              totalStars: Math.max(cloudStars, nextCrushProg.totalStars),
+              clearedCount: Math.max(cloudCleared, nextCrushProg.clearedCount),
+            };
+
             // Auto-migrate super admin from real Google / org name to spirit character name,
             // while preserving any custom or spirit character name chosen later.
             const needsSuperMigration =
@@ -715,6 +800,15 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             if (photoURL && existing.photoURL !== photoURL) {
               updates.photoURL = photoURL;
             }
+            if (existing.crushLevel !== nextCrushProg.level) {
+              updates.crushLevel = nextCrushProg.level;
+            }
+            if (existing.crushTotalStars !== nextCrushProg.totalStars) {
+              updates.crushTotalStars = nextCrushProg.totalStars;
+            }
+            if (existing.crushClearedCount !== nextCrushProg.clearedCount) {
+              updates.crushClearedCount = nextCrushProg.clearedCount;
+            }
             if (Object.keys(updates).length > 0) {
               updates.updatedAt = serverTimestamp();
               await updateDoc(userRef, updates);
@@ -727,11 +821,13 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             }
           }
 
+          writeLocalCrushProgress(currentUser.uid, nextCrushProg);
           profileEnsuredUidRef.current = currentUser.uid;
           resolvedProfileNameRef.current = finalName;
           setProfileDisplayName(finalName);
           setAvatarSpiritId(nextSpiritId);
           setFavoriteMbti(nextMbti);
+          setCrushProgress(nextCrushProg);
           setCloudError(null);
           return finalName;
         } catch (error) {
@@ -915,6 +1011,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setProfileDisplayName('');
         setAvatarSpiritId('');
         setFavoriteMbti('');
+        setCrushProgress(readLocalCrushProgress('guest'));
         setScoresMap({});
         setCloudCustomTheme(null);
         setCompatibilityLogs([]);
@@ -2427,6 +2524,58 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [user, avatarSpiritId, favoriteMbti, ensureUserProfile, syncOwnLeaderboardDisplayName, reportFriendlyError]
   );
 
+  const saveCrushLevelProgress = useCallback(
+    async (next: CrushLevelProgress): Promise<'cloud' | 'local'> => {
+      const uidKey =
+        user && !user.isAnonymous && user.emailVerified ? user.uid : 'guest';
+      const localBaseline = readLocalCrushProgress(uidKey);
+      const safeNext: CrushLevelProgress = {
+        level: Math.max(
+          localBaseline.level,
+          crushProgress.level,
+          Math.min(99999, Math.max(1, Math.floor(next.level)))
+        ),
+        totalStars: Math.max(
+          localBaseline.totalStars,
+          crushProgress.totalStars,
+          Math.min(300000, Math.max(0, Math.floor(next.totalStars)))
+        ),
+        clearedCount: Math.max(
+          localBaseline.clearedCount,
+          crushProgress.clearedCount,
+          Math.min(99999, Math.max(0, Math.floor(next.clearedCount)))
+        ),
+      };
+
+      setCrushProgress(safeNext);
+      writeLocalCrushProgress(uidKey, safeNext);
+
+      if (!user || user.isAnonymous || !user.emailVerified) {
+        return 'local';
+      }
+
+      const userPath = `users/${user.uid}`;
+      try {
+        await ensureUserProfile(user);
+        try {
+          await updateDoc(doc(db, 'users', user.uid), {
+            crushLevel: safeNext.level,
+            crushTotalStars: safeNext.totalStars,
+            crushClearedCount: safeNext.clearedCount,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, userPath);
+        }
+        return 'cloud';
+      } catch (err) {
+        reportFriendlyError(err);
+        return 'local';
+      }
+    },
+    [user, crushProgress, ensureUserProfile, reportFriendlyError]
+  );
+
   const getNoticeReactionStats = useCallback(
     (noticeType: 'birthday' | 'confession') => {
       const slotId = `${noticeType}_${todayHkDate}`;
@@ -2664,6 +2813,8 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         gameDisplayName,
         avatarSpiritId,
         favoriteMbti,
+        crushProgress,
+        saveCrushLevelProgress,
         authReady,
         isAuthBusy,
         cloudError,

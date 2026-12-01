@@ -1,10 +1,19 @@
 import { CANDY_SPIRIT_ITEMS, ThemeItem } from './matchThemes';
 
-export type GameModeKey = 'flip' | 'link' | 'merge' | 'cpstack' | 'conveyor' | 'tower' | 'duel';
+export type GameModeKey =
+  | 'flip'
+  | 'link'
+  | 'crush'
+  | 'merge'
+  | 'cpstack'
+  | 'conveyor'
+  | 'tower'
+  | 'duel';
 
 export const VALID_GAME_MODES: readonly GameModeKey[] = [
   'flip',
   'link',
+  'crush',
   'merge',
   'cpstack',
   'conveyor',
@@ -15,6 +24,7 @@ export const VALID_GAME_MODES: readonly GameModeKey[] = [
 export const GAME_MODE_LABELS: Record<GameModeKey, string> = {
   flip: '翻牌記憶',
   link: '連連看',
+  crush: '糖果三消',
   merge: '合成大精靈',
   cpstack: 'CP 疊疊消',
   conveyor: '甜品輸送帶',
@@ -41,6 +51,10 @@ const GENERIC_DIFFICULTY_LABELS: Record<string, string> = {
   blitz: '45秒極速',
   endless: '無盡爬塔',
   duel: '60秒對戰',
+  sweet: '甜蜜 20 步',
+  fever: '狂熱 25 步',
+  blitz60: '60 秒狂飆',
+  level: '闖關升級',
 };
 
 export function formatDifficultyLabel(gameMode: GameModeKey | string, difficultyId: string): string {
@@ -82,6 +96,16 @@ export const ARCADE_GAMES_META: ArcadeGameMeta[] = [
     tagline: '最多兩轉彎極速連線 · 挑戰 10×6 大師盤',
     accentGradient: 'from-rose-500 to-amber-400',
     iconEmoji: '🔗',
+  },
+  {
+    id: 'crush',
+    title: '糖果精靈消消樂',
+    shortTitle: '糖果三消',
+    badge: 'NEW · 闖關升級',
+    tagline: '王國精靈登場！設有無盡闖關升級模式，登入 Google 即可儲存進度不斷晉級！',
+    accentGradient: 'from-pink-500 via-rose-400 to-amber-400',
+    iconEmoji: '🍭',
+    isNew: true,
   },
   {
     id: 'merge',

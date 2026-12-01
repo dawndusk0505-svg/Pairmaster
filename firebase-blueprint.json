@@ -38,6 +38,18 @@
           "pattern": "^[EI][SN][TF][JP]$",
           "description": "Player's chosen MBTI personality code."
         },
+        "crushLevel": {
+          "type": "integer",
+          "description": "Highest unlocked Candy Spirit Match-3 progression level (starts at 1)."
+        },
+        "crushTotalStars": {
+          "type": "integer",
+          "description": "Cumulative stars earned in Candy Spirit Match-3 progression mode."
+        },
+        "crushClearedCount": {
+          "type": "integer",
+          "description": "Total cleared stage count in Candy Spirit Match-3 progression mode."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -64,7 +76,7 @@
         },
         "gameMode": {
           "type": "string",
-          "enum": ["flip", "link", "merge", "cpstack", "conveyor", "tower", "duel"]
+          "enum": ["flip", "link", "merge", "cpstack", "conveyor", "tower", "duel", "crush"]
         },
         "themeId": {
           "type": "string",
@@ -241,7 +253,7 @@
         },
         "gameMode": {
           "type": "string",
-          "enum": ["flip", "link", "merge", "cpstack", "conveyor", "tower", "duel"]
+          "enum": ["flip", "link", "merge", "cpstack", "conveyor", "tower", "duel", "crush"]
         },
         "themeId": {
           "type": "string",

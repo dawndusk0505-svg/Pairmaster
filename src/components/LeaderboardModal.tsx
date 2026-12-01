@@ -79,6 +79,13 @@ const DIFFICULTY_FILTERS_BY_MODE: Record<LeaderboardFilterMode, { id: string; la
   conveyor: [{ id: 'all', label: '45秒出餐挑戰' }],
   tower: [{ id: 'all', label: '無盡高塔' }],
   duel: [{ id: 'all', label: '60秒對戰' }],
+  crush: [
+    { id: 'all', label: '全部模式' },
+    { id: 'level', label: '闖關升級' },
+    { id: 'sweet', label: '甜蜜 20 步' },
+    { id: 'fever', label: '狂熱 25 步' },
+    { id: 'blitz60', label: '60 秒狂飆' },
+  ],
   daily: [
     { id: 'all', label: '全部挑戰' },
     { id: 'flip', label: '翻牌今日盤' },
@@ -94,6 +101,7 @@ const THEME_NAME_MAP = new Map<string, string>([
   ['candy-conveyor', '奇蹟甜品屋'],
   ['candy-tower', '無盡糖果高塔'],
   ['candy-duel', '同盤好友 PK'],
+  ['candy-crush', '糖果三消大作戰'],
 ]);
 
 function resolveThemeName(themeId: string, storedName?: string): string {
@@ -515,6 +523,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 ['all', '全部'],
                 ['flip', '翻牌記憶'],
                 ['link', '連連看'],
+                ['crush', '糖果三消'],
                 ['merge', '合成大精靈'],
                 ['cpstack', 'CP 疊疊消'],
                 ['conveyor', '甜品輸送帶'],
