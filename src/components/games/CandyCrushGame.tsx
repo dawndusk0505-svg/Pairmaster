@@ -44,10 +44,35 @@ export interface CandyCrushGameProps {
 
 const GRID_SIZE = 8;
 
+type CellOverlayType = 'none' | 'ice' | 'jelly';
+
+interface CellOverlay {
+  type: CellOverlayType;
+  hp: number;
+}
+
+interface CrushChapterMeta {
+  chapterIndex: number;
+  name: string;
+  badge: string;
+  desc: string;
+  nextUnlockHint: string;
+  gravityDir: 'down' | 'up';
+  iceCount: number;
+  jellyCount: number;
+  lockCount: number;
+  preSpawnSpecials: number;
+  fourMatchBonus: number;
+  isBossStage: boolean;
+  boardTintA: string;
+  boardTintB: string;
+}
+
 interface SimTile {
   uid: number;
   kind: number; // 0..5 for 3D sculpted candies, -1 for rainbow chocolate truffle
   special: CandySpecial;
+  locked?: boolean;
   x: number;
   y: number;
   targetX: number;
@@ -135,7 +160,25 @@ interface CrushModeConfig {
   levelNumber?: number;
   levelTitle?: string;
   guardian?: CandyKindMeta;
+  chapter: CrushChapterMeta;
 }
+
+const DEFAULT_CLASSIC_CHAPTER: CrushChapterMeta = {
+  chapterIndex: 1,
+  name: '🌸 甜心自由競技場',
+  badge: '自由模式',
+  desc: '經典純粹 60fps 三消配對體驗！',
+  nextUnlockHint: '',
+  gravityDir: 'down',
+  iceCount: 0,
+  jellyCount: 0,
+  lockCount: 0,
+  preSpawnSpecials: 0,
+  fourMatchBonus: 0,
+  isBossStage: false,
+  boardTintA: 'rgba(255, 224, 238, 0.92)',
+  boardTintB: 'rgba(255, 249, 252, 0.96)',
+};
 
 const STATIC_MODES: Array<Omit<CrushModeConfig, 'levelNumber' | 'levelTitle' | 'guardian'>> = [
   {
@@ -149,6 +192,7 @@ const STATIC_MODES: Array<Omit<CrushModeConfig, 'levelNumber' | 'levelTitle' | '
     threeStarScore: 3000,
     scoreMultiplier: 1,
     activeKindCount: 6,
+    chapter: DEFAULT_CLASSIC_CHAPTER,
   },
   {
     id: 'fever',
@@ -161,6 +205,7 @@ const STATIC_MODES: Array<Omit<CrushModeConfig, 'levelNumber' | 'levelTitle' | '
     threeStarScore: 5600,
     scoreMultiplier: 1.25,
     activeKindCount: 6,
+    chapter: { ...DEFAULT_CLASSIC_CHAPTER, preSpawnSpecials: 1 },
   },
   {
     id: 'blitz60',
@@ -173,6 +218,7 @@ const STATIC_MODES: Array<Omit<CrushModeConfig, 'levelNumber' | 'levelTitle' | '
     threeStarScore: 4200,
     scoreMultiplier: 1.15,
     activeKindCount: 6,
+    chapter: DEFAULT_CLASSIC_CHAPTER,
   },
 ];
 
@@ -183,37 +229,208 @@ const MODE_TABS: Array<{ id: CrushModeConfig['id']; label: string }> = [
   { id: 'blitz60', label: '60 秒狂飆' },
 ];
 
+function getLevelChapterConfig(level: number): CrushChapterMeta {
+  const safeLv = Math.max(1, Math.floor(level));
+  const chapterIndex = Math.floor((safeLv - 1) / 10) + 1;
+  const posInChapter = ((safeLv - 1) % 10) + 1; // 1..10
+  const isBossStage = safeLv % 10 === 0;
+
+  if (chapterIndex === 1) {
+    return {
+      chapterIndex,
+      name: '🌸 第 1 章 · 甜心初遇草園',
+      badge: isBossStage ? '👑 Boss 雙特效開局' : '經典糖果三消',
+      desc: isBossStage
+        ? '第 10 關里程碑 Boss 關！開局贈送彩虹星願球＋條紋精靈，爽快衝爆高分！'
+        : '熟悉 4 連條紋、T/L 包裝與 5 連彩虹球，滿分通關準備迎接新機關！',
+      nextUnlockHint: isBossStage
+        ? '下一關第 11 關解鎖新變化：「🧊 霜糖冰晶谷（破冰機關）」'
+        : '第 10 關：👑 Boss 狂歡 · 第 11 關解鎖「🧊 霜糖冰格」',
+      gravityDir: 'down',
+      iceCount: 0,
+      jellyCount: 0,
+      lockCount: 0,
+      preSpawnSpecials: isBossStage ? 2 : 0,
+      fourMatchBonus: 0,
+      isBossStage,
+      boardTintA: 'rgba(255, 224, 238, 0.92)',
+      boardTintB: 'rgba(255, 249, 252, 0.96)',
+    };
+  }
+
+  if (chapterIndex === 2) {
+    return {
+      chapterIndex,
+      name: '🧊 第 2 章 · 霜糖冰晶谷',
+      badge: isBossStage ? '🧊👑 冰晶 Boss 關' : '新機關：霜糖冰格',
+      desc: '部分格子覆蓋霜糖冰晶！喺冰格上面三消或用特效掃過即可碎冰＋160 分，全清再獎 +600！',
+      nextUnlockHint: '第 21 關解鎖新變化：「🍓 果凍夾心派對（雙層果凍）」',
+      gravityDir: 'down',
+      iceCount: Math.min(14, 6 + posInChapter),
+      jellyCount: 0,
+      lockCount: 0,
+      preSpawnSpecials: isBossStage ? 2 : 1,
+      fourMatchBonus: 0,
+      isBossStage,
+      boardTintA: 'rgba(216, 243, 255, 0.92)',
+      boardTintB: 'rgba(244, 251, 255, 0.96)',
+    };
+  }
+
+  if (chapterIndex === 3) {
+    return {
+      chapterIndex,
+      name: '🍓 第 3 章 · 果凍夾心派對',
+      badge: isBossStage ? '🍓👑 果凍 Boss 關' : '新機關：雙層果凍墊',
+      desc: '粉嫩草莓果凍進駐棋盤！在果凍格連消得分加碼，消除兩層果凍觸發 Juicy 爆分！',
+      nextUnlockHint: '第 31 關解鎖新變化：「🍯 焦糖鎖鏈 ＋ 4 連消狂熱」',
+      gravityDir: 'down',
+      iceCount: 0,
+      jellyCount: Math.min(14, 6 + posInChapter),
+      lockCount: 0,
+      preSpawnSpecials: isBossStage ? 2 : 1,
+      fourMatchBonus: 60,
+      isBossStage,
+      boardTintA: 'rgba(255, 212, 233, 0.94)',
+      boardTintB: 'rgba(255, 242, 248, 0.96)',
+    };
+  }
+
+  if (chapterIndex === 4) {
+    return {
+      chapterIndex,
+      name: '🍯 第 4 章 · 焦糖鎖鏈殿堂',
+      badge: isBossStage ? '🍯👑 鎖鏈 Boss 關' : '新機關：焦糖鎖 ＋ 4 連加分',
+      desc: '金色焦糖絲鎖住精靈無法直接拖動，須靠旁邊三消或特效炸開！每造出特殊糖果額外＋120 分！',
+      nextUnlockHint: '第 41 關解鎖新變化：「🎈 星雲反重力浮城（向上飄浮）」',
+      gravityDir: 'down',
+      iceCount: 0,
+      jellyCount: 0,
+      lockCount: Math.min(10, 4 + Math.floor(posInChapter * 0.7)),
+      preSpawnSpecials: isBossStage ? 2 : 1,
+      fourMatchBonus: 120,
+      isBossStage,
+      boardTintA: 'rgba(254, 236, 200, 0.90)',
+      boardTintB: 'rgba(255, 251, 240, 0.96)',
+    };
+  }
+
+  if (chapterIndex === 5) {
+    return {
+      chapterIndex,
+      name: '🎈 第 5 章 · 星雲反重力浮城',
+      badge: isBossStage ? '🎈👑 反重力 Boss 關' : '新變化：糖果向上飄浮！',
+      desc: '奇蹟反重力啟動！新糖果從底部升起向上飄浮填補空位，搭配霜糖冰格體驗全新逆向手感！',
+      nextUnlockHint: '第 51 關解鎖進階章節：「👑 冰封焦糖城堡（雙機關）」',
+      gravityDir: 'up',
+      iceCount: Math.min(10, 5 + Math.floor(posInChapter * 0.5)),
+      jellyCount: 0,
+      lockCount: 0,
+      preSpawnSpecials: isBossStage ? 2 : 1,
+      fourMatchBonus: 120,
+      isBossStage,
+      boardTintA: 'rgba(232, 224, 255, 0.92)',
+      boardTintB: 'rgba(248, 245, 255, 0.96)',
+    };
+  }
+
+  // Chapter 6+ (Lv 51+): Rich escalating hybrid twists every 10 levels!
+  const cycle = (chapterIndex - 6) % 3;
+  if (cycle === 0) {
+    return {
+      chapterIndex,
+      name: `👑 第 ${chapterIndex} 章 · 冰封焦糖城堡`,
+      badge: isBossStage ? '👑 雙重 Boss 關' : '雙機關：霜冰 ＋ 焦糖鎖',
+      desc: '冰晶與焦糖鎖鏈雙重來襲！善用連鎖特效一炮雙響，清場獎賞更豐厚！',
+      nextUnlockHint: `第 ${chapterIndex * 10 + 1} 關切換：「🌠 浮空果凍星河（反重力）」`,
+      gravityDir: 'down',
+      iceCount: 8,
+      jellyCount: 0,
+      lockCount: 6,
+      preSpawnSpecials: isBossStage ? 2 : 1,
+      fourMatchBonus: 150,
+      isBossStage,
+      boardTintA: 'rgba(219, 234, 254, 0.92)',
+      boardTintB: 'rgba(254, 249, 235, 0.96)',
+    };
+  }
+  if (cycle === 1) {
+    return {
+      chapterIndex,
+      name: `🌠 第 ${chapterIndex} 章 · 浮空果凍星河`,
+      badge: isBossStage ? '🌠 反重力 Boss 關' : '雙重變化：反重力 ＋ 果凍',
+      desc: '糖果向上飄浮配搭雙層草莓果凍墊！逆向連消節奏超爽快～',
+      nextUnlockHint: `第 ${chapterIndex * 10 + 1} 關切換：「💎 皇家全能奇蹟陣」`,
+      gravityDir: 'up',
+      iceCount: 0,
+      jellyCount: 10,
+      lockCount: 0,
+      preSpawnSpecials: isBossStage ? 2 : 1,
+      fourMatchBonus: 160,
+      isBossStage,
+      boardTintA: 'rgba(243, 224, 255, 0.92)',
+      boardTintB: 'rgba(255, 240, 249, 0.96)',
+    };
+  }
+  return {
+    chapterIndex,
+    name: `💎 第 ${chapterIndex} 章 · 皇家全能奇蹟陣`,
+    badge: isBossStage ? '💎 終極 Boss 關' : '全能挑戰：冰＋凍＋鎖',
+    desc: '三大王國機關齊聚！開局附送雙特效糖果，盡情引爆滿屏彩虹連消！',
+    nextUnlockHint: `第 ${chapterIndex * 10 + 1} 關切換：「👑 冰封焦糖城堡」`,
+    gravityDir: 'down',
+    iceCount: 6,
+    jellyCount: 6,
+    lockCount: 4,
+    preSpawnSpecials: 2,
+    fourMatchBonus: 180,
+    isBossStage,
+    boardTintA: 'rgba(209, 250, 229, 0.90)',
+    boardTintB: 'rgba(245, 253, 250, 0.96)',
+  };
+}
+
 function getLevelRankTitle(level: number): string {
   if (level <= 1) return '糖果見習生';
   if (level === 2) return '甜心新星';
   if (level <= 4) return '蜂蜜探險家';
   if (level <= 7) return '條紋指揮官';
   if (level <= 10) return '彩豆魔導師';
-  if (level <= 15) return '王國守護長';
-  if (level <= 24) return '糖果大宗師';
+  if (level <= 20) return '冰晶守護使';
+  if (level <= 30) return '果凍派對王';
+  if (level <= 40) return '焦糖破鎖師';
+  if (level <= 50) return '星雲浮空神';
   return '傳說精靈神';
 }
 
 function getCrushLevelConfig(level: number): CrushModeConfig {
   const safeLv = Math.max(1, Math.floor(level));
+  const chapter = getLevelChapterConfig(safeLv);
   const activeKindCount = safeLv <= 2 ? 5 : 6;
-  const movesLimit = safeLv === 1 ? 20 : safeLv <= 3 ? 22 : Math.min(28, 22 + Math.floor((safeLv - 3) / 3));
+  const movesLimit =
+    safeLv === 1
+      ? 20
+      : safeLv <= 3
+      ? 22
+      : Math.min(28, 22 + Math.floor((safeLv - 3) / 3)) + (chapter.isBossStage ? 2 : 0);
   const targetScore =
     safeLv === 1
       ? 1400
       : safeLv === 2
       ? 2000
-      : Math.round(2300 + (safeLv - 3) * 520);
+      : Math.round(2300 + (safeLv - 3) * 520 + (chapter.isBossStage ? 350 : 0));
   const oneStarScore = Math.round(targetScore * 0.58);
   const threeStarScore = Math.round(targetScore * 1.48);
-  const scoreMultiplier = Number((1 + Math.min(0.65, (safeLv - 1) * 0.04)).toFixed(2));
+  const scoreMultiplier = Number(
+    (1 + Math.min(0.65, (safeLv - 1) * 0.04) + (chapter.isBossStage ? 0.25 : 0)).toFixed(2)
+  );
   const guardian = CANDY_KINDS[(safeLv - 1) % CANDY_KINDS.length];
   const levelTitle = getLevelRankTitle(safeLv);
 
   return {
     id: 'level',
     label: `第 ${safeLv} 關 · ${levelTitle}`,
-    shortDesc: `第 ${safeLv} 關目標 ${targetScore.toLocaleString()} 分（${activeKindCount} 款精靈 · ${scoreMultiplier}× 倍率）`,
+    shortDesc: `第 ${safeLv} 關目標 ${targetScore.toLocaleString()} 分（${chapter.badge} · ${scoreMultiplier}× 倍率）`,
     movesLimit,
     timeLimitSec: null,
     oneStarScore,
@@ -224,6 +441,7 @@ function getCrushLevelConfig(level: number): CrushModeConfig {
     levelNumber: safeLv,
     levelTitle,
     guardian,
+    chapter,
   };
 }
 
@@ -234,6 +452,7 @@ function makeSimTile(kind: number, special: CandySpecial, r: number, c: number):
     uid: nextUid,
     kind,
     special,
+    locked: false,
     x: c,
     y: r,
     targetX: c,
@@ -444,14 +663,14 @@ function findFirstValidMove(board: (SimTile | null)[][]): [[number, number], [nu
   for (let r = 0; r < GRID_SIZE; r += 1) {
     for (let c = 0; c < GRID_SIZE; c += 1) {
       const a = board[r][c];
-      if (!a) continue;
+      if (!a || a.locked) continue;
 
       for (const [dr, dc] of dirs) {
         const nr = r + dr;
         const nc = c + dc;
         if (nr >= GRID_SIZE || nc >= GRID_SIZE) continue;
         const b = board[nr][nc];
-        if (!b) continue;
+        if (!b || b.locked) continue;
 
         if (a.special === 'color-bomb' || b.special === 'color-bomb') {
           return [
@@ -483,6 +702,23 @@ function findFirstValidMove(board: (SimTile | null)[][]): [[number, number], [nu
     }
   }
   return null;
+}
+
+function emptyOverlaysGrid(): CellOverlay[][] {
+  return Array.from({ length: GRID_SIZE }, () =>
+    Array.from({ length: GRID_SIZE }, (): CellOverlay => ({ type: 'none', hp: 0 }))
+  );
+}
+
+function countBoardObstacles(board: (SimTile | null)[][], overlays: CellOverlay[][]): number {
+  let total = 0;
+  for (let r = 0; r < GRID_SIZE; r += 1) {
+    for (let c = 0; c < GRID_SIZE; c += 1) {
+      if (overlays[r]?.[c]?.type !== 'none' && overlays[r][c].hp > 0) total += 1;
+      if (board[r]?.[c]?.locked) total += 1;
+    }
+  }
+  return total;
 }
 
 function buildFreshBoard(activeKindCount = CANDY_KINDS.length): SimTile[][] {
@@ -519,30 +755,172 @@ function buildFreshBoard(activeKindCount = CANDY_KINDS.length): SimTile[][] {
   return fallback;
 }
 
+function buildSymmetricCoords(patternSeed: number): Array<[number, number]> {
+  const coords: Array<[number, number]> = [];
+  const variant = Math.abs(patternSeed) % 4;
+  if (variant === 0) {
+    // Center diamond + inner ring
+    for (let r = 1; r <= 6; r += 1) {
+      for (let c = 1; c <= 6; c += 1) {
+        const dist = Math.abs(r - 3.5) + Math.abs(c - 3.5);
+        if (dist <= 3.1 && dist >= 1.0) coords.push([r, c]);
+      }
+    }
+  } else if (variant === 1) {
+    // Twin vertical ribbons
+    for (let r = 1; r <= 6; r += 1) {
+      coords.push([r, 2], [r, 5]);
+    }
+  } else if (variant === 2) {
+    // Checkerboard center garden
+    for (let r = 2; r <= 5; r += 1) {
+      for (let c = 2; c <= 5; c += 1) {
+        if ((r + c) % 2 === 0) coords.push([r, c]);
+      }
+    }
+    coords.push([1, 1], [1, 6], [6, 1], [6, 6]);
+  } else {
+    // Cross & corners
+    for (let i = 1; i <= 6; i += 1) {
+      coords.push([3, i], [4, i]);
+    }
+  }
+  // Deduplicate & preserve order
+  const seen = new Set<string>();
+  return coords.filter(([r, c]) => {
+    const k = keyOf(r, c);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+function buildChapterStageSetup(
+  activeKindCount: number,
+  chapter: CrushChapterMeta,
+  levelNumber = 1
+): { board: SimTile[][]; overlays: CellOverlay[][]; obstacleTotal: number } {
+  const board = buildFreshBoard(activeKindCount);
+  const overlays = emptyOverlaysGrid();
+  const candidates = buildSymmetricCoords(levelNumber);
+
+  // Place Frosting (Ice) cells
+  let placedIce = 0;
+  for (let i = 0; i < candidates.length && placedIce < chapter.iceCount; i += 1) {
+    const [r, c] = candidates[i];
+    overlays[r][c] = { type: 'ice', hp: 1 };
+    placedIce += 1;
+  }
+
+  // Place Berry Jelly cells (every second cell gets 2 layers!)
+  let placedJelly = 0;
+  for (let i = candidates.length - 1; i >= 0 && placedJelly < chapter.jellyCount; i -= 1) {
+    const [r, c] = candidates[i];
+    if (overlays[r][c].type === 'none') {
+      overlays[r][c] = { type: 'jelly', hp: placedJelly % 2 === 0 ? 2 : 1 };
+      placedJelly += 1;
+    }
+  }
+
+  // Place Pre-spawned Special Candies (Chapter perks / Boss 10th-level fiesta!)
+  const specialSpots: Array<[number, number]> = [
+    [2, 2],
+    [5, 5],
+    [2, 5],
+    [5, 2],
+  ];
+  for (let s = 0; s < Math.min(chapter.preSpawnSpecials, specialSpots.length); s += 1) {
+    const [sr, sc] = specialSpots[s];
+    const tile = board[sr][sc];
+    if (tile) {
+      if (chapter.isBossStage && s === 0) {
+        tile.kind = -1;
+        tile.special = 'color-bomb';
+      } else {
+        tile.special = s % 2 === 0 ? 'striped-h' : 'wrapped';
+      }
+      tile.spawnPop = 0.25;
+    }
+  }
+
+  // Place Caramel Ribbon Locks on normal non-special tiles, ensuring a valid move remains
+  const lockPool = [
+    [1, 3],
+    [1, 4],
+    [6, 3],
+    [6, 4],
+    [3, 1],
+    [4, 1],
+    [3, 6],
+    [4, 6],
+    [3, 3],
+    [4, 4],
+  ];
+  const lockedCoords: Array<[number, number]> = [];
+  for (let i = 0; i < lockPool.length && lockedCoords.length < chapter.lockCount; i += 1) {
+    const [lr, lc] = lockPool[(i + levelNumber) % lockPool.length];
+    const t = board[lr][lc];
+    if (t && t.special === 'normal' && !t.locked) {
+      t.locked = true;
+      lockedCoords.push([lr, lc]);
+    }
+  }
+
+  // Guarantee board still starts with a legal unlocked swap
+  while (!findFirstValidMove(board) && lockedCoords.length > 0) {
+    const [ur, uc] = lockedCoords.pop()!;
+    const t = board[ur][uc];
+    if (t) t.locked = false;
+  }
+
+  return {
+    board,
+    overlays,
+    obstacleTotal: countBoardObstacles(board, overlays),
+  };
+}
+
 function shuffleExistingBoard(
   board: (SimTile | null)[][],
-  activeKindCount = CANDY_KINDS.length
+  activeKindCount = CANDY_KINDS.length,
+  gravityDir: 'down' | 'up' = 'down'
 ): SimTile[][] {
-  const pool: Array<{ kind: number; special: CandySpecial }> = [];
+  const lockedPositions = new Set<string>();
+  const unlockedPool: Array<{ kind: number; special: CandySpecial }> = [];
   for (let r = 0; r < GRID_SIZE; r += 1) {
     for (let c = 0; c < GRID_SIZE; c += 1) {
       const t = board[r][c];
-      if (t) pool.push({ kind: t.kind, special: t.special });
+      if (!t) continue;
+      if (t.locked) {
+        lockedPositions.add(keyOf(r, c));
+      } else {
+        unlockedPool.push({ kind: t.kind, special: t.special });
+      }
     }
   }
 
   for (let attempt = 0; attempt < 25; attempt += 1) {
-    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    const shuffled = [...unlockedPool].sort(() => Math.random() - 0.5);
     const next: SimTile[][] = [];
     let idx = 0;
     for (let r = 0; r < GRID_SIZE; r += 1) {
       const row: SimTile[] = [];
       for (let c = 0; c < GRID_SIZE; c += 1) {
-        const spec = shuffled[idx++];
-        const tile = makeSimTile(spec.kind, spec.special, r, c);
-        tile.y = r - 0.65;
-        tile.vy = 2;
-        row.push(tile);
+        const existing = board[r][c];
+        if (lockedPositions.has(keyOf(r, c)) && existing) {
+          const kept = makeSimTile(existing.kind, existing.special, r, c);
+          kept.locked = true;
+          row.push(kept);
+        } else {
+          const spec = shuffled[idx++] || {
+            kind: randomKind([], activeKindCount),
+            special: 'normal' as CandySpecial,
+          };
+          const tile = makeSimTile(spec.kind, spec.special, r, c);
+          tile.y = gravityDir === 'up' ? r + 0.65 : r - 0.65;
+          tile.vy = gravityDir === 'up' ? -2 : 2;
+          row.push(tile);
+        }
       }
       next.push(row);
     }
@@ -810,10 +1188,19 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
     };
   }, []);
 
+  const [initialStage] = useState(() =>
+    buildChapterStageSetup(activeMode.activeKindCount, activeMode.chapter, activeMode.levelNumber)
+  );
+  const [obstacleTotal, setObstacleTotal] = useState<number>(initialStage.obstacleTotal);
+  const [obstacleRemaining, setObstacleRemaining] = useState<number>(initialStage.obstacleTotal);
+
   const scoreRef = useRef(0);
   const movesLeftRef = useRef(activeMode.movesLimit ?? 20);
   const elapsedRef = useRef(0);
   const maxComboRef = useRef(1);
+  const obstacleTotalRef = useRef(initialStage.obstacleTotal);
+  obstacleTotalRef.current = obstacleTotal;
+  const obstaclesClearedBonusRef = useRef(false);
   const activeModeRef = useRef(activeMode);
   activeModeRef.current = activeMode;
   const playingLevelRef = useRef(playingLevel);
@@ -831,6 +1218,7 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
   // Self-contained 60fps simulation engine state (never triggers per-frame React re-renders!)
   const engineRef = useRef<{
     board: (SimTile | null)[][];
+    overlays: CellOverlay[][];
     phase: 'idle' | 'swapping' | 'reverting' | 'falling';
     phaseTimer: number;
     pendingSwap: {
@@ -864,7 +1252,8 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
     floatScores: FloatScoreFx[];
     praise: PraiseFx | null;
   }>({
-    board: buildFreshBoard(activeMode.activeKindCount),
+    board: initialStage.board,
+    overlays: initialStage.overlays,
     phase: 'idle',
     phaseTimer: 0,
     pendingSwap: null,
@@ -925,7 +1314,16 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
       setPlayingLevel(crushProgress.level);
       movesLeftRef.current = targetCfg.movesLimit ?? 20;
       setMovesLeft(targetCfg.movesLimit ?? 20);
-      engineRef.current.board = buildFreshBoard(targetCfg.activeKindCount);
+      const setup = buildChapterStageSetup(
+        targetCfg.activeKindCount,
+        targetCfg.chapter,
+        targetCfg.levelNumber
+      );
+      engineRef.current.board = setup.board;
+      engineRef.current.overlays = setup.overlays;
+      obstaclesClearedBonusRef.current = false;
+      setObstacleTotal(setup.obstacleTotal);
+      setObstacleRemaining(setup.obstacleTotal);
     }
   }, [crushProgress.level, hasStarted, isGameOver, modeId, playingLevel]);
 
@@ -963,7 +1361,8 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
           ? 1
           : 0;
 
-      const earned = Math.max(8, Math.round(grandTotal / 140) + (won ? 12 : 0));
+      const baseEarned = Math.max(8, Math.round(grandTotal / 140) + (won ? 12 : 0));
+      const earned = mode.chapter.isBossStage ? Math.round(baseEarned * 1.5) : baseEarned;
       setCoinsAwarded(earned);
       earnCoins(earned);
 
@@ -1073,36 +1472,48 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
         soundFx.playCrushPowerup();
       }
 
-      const basePoints = toClear.size * 35 + spawns.length * 100;
-      const gained = Math.round(
-        basePoints * (1 + (nextCombo - 1) * 0.45) * activeModeRef.current.scoreMultiplier
-      );
-      scoreRef.current += gained;
-      setScore(scoreRef.current);
+      const chapter = activeModeRef.current.chapter;
+      const basePoints =
+        toClear.size * 35 + spawns.length * (100 + chapter.fourMatchBonus);
+      const clearCoords = Array.from(toClear).map(parseKey);
+      let obstacleBonus = 0;
 
-      if (nextCombo >= 3 || triggeredSpecials.length > 0) {
-        confetti({
-          particleCount: Math.min(45, 14 + nextCombo * 7),
-          spread: 56,
-          origin: { y: 0.65 },
-        });
+      // Damage Ice & Berry Jelly cell overlays on all cleared/blasted cells
+      for (const [rr, cc] of clearCoords) {
+        const ov = eng.overlays[rr]?.[cc];
+        if (ov && ov.type !== 'none' && ov.hp > 0) {
+          const hitType = ov.type;
+          ov.hp -= 1;
+          obstacleBonus += 160;
+          if (ov.hp <= 0) {
+            eng.overlays[rr][cc] = { type: 'none', hp: 0 };
+          }
+          const ovPalette =
+            hitType === 'ice'
+              ? ['#e0f2fe', '#7dd3fc', '#38bdf8']
+              : ['#ffe4e6', '#fb7185', '#f43f5e'];
+          for (let s = 0; s < 5; s += 1) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 2.0 + Math.random() * 3.6;
+            eng.particles.push({
+              x: cc + 0.5,
+              y: rr + 0.5,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 0.8,
+              radius: 0.055 + Math.random() * 0.05,
+              color: ovPalette[s % ovPalette.length],
+              age: 0,
+              duration: 0.34 + Math.random() * 0.14,
+            });
+          }
+        }
       }
 
       // Compute centroid & spawn canvas FX
-      const clearCoords = Array.from(toClear).map(parseKey);
       const sumR = clearCoords.reduce((acc, [rr]) => acc + rr, 0);
       const sumC = clearCoords.reduce((acc, [, cc]) => acc + cc, 0);
       const midR = clearCoords.length > 0 ? sumR / clearCoords.length : 3.5;
       const midC = clearCoords.length > 0 ? sumC / clearCoords.length : 3.5;
-
-      eng.floatScores.push({
-        x: midC + 0.5,
-        y: midR + 0.5,
-        text: `+${gained}`,
-        color: nextCombo >= 3 ? '#f59e0b' : '#ec4899',
-        age: 0,
-        duration: 0.78,
-      });
 
       for (const spec of triggeredSpecials) {
         if (spec.special === 'striped-h') {
@@ -1124,23 +1535,36 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
         eng.lightnings.push(...extraLightnings);
       }
 
-      const praiseChoice = getCandyPraise(nextCombo, toClear.size) || labelPraise;
-      if (praiseChoice) {
-        eng.praise = {
-          text: praiseChoice.text,
-          subtext: praiseChoice.subtext,
-          age: 0,
-          duration: 0.85,
-        };
-      }
-
-      // Pop cleared candies into dyingTiles + burst particles, and clear board slots
+      // Pop cleared candies or break caramel ribbon locks
       const sparksPerTile = clearCoords.length > 14 ? 3 : 4;
       for (const ck of toClear) {
         if (spawnSet.has(ck)) continue;
         const [rr, cc] = parseKey(ck);
         const tile = board[rr][cc];
         if (tile) {
+          if (tile.locked) {
+            tile.locked = false;
+            tile.scaleX = 1.24;
+            tile.scaleY = 0.82;
+            obstacleBonus += 220;
+            const goldPalette = ['#fef08a', '#fbbf24', '#f59e0b'];
+            for (let s = 0; s < 6; s += 1) {
+              const angle = Math.random() * Math.PI * 2;
+              const speed = 2.2 + Math.random() * 3.8;
+              eng.particles.push({
+                x: cc + 0.5,
+                y: rr + 0.5,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - 0.9,
+                radius: 0.06 + Math.random() * 0.05,
+                color: goldPalette[s % goldPalette.length],
+                age: 0,
+                duration: 0.38 + Math.random() * 0.14,
+              });
+            }
+            continue;
+          }
+
           eng.dyingTiles.push({
             kind: tile.kind,
             special: tile.special,
@@ -1171,42 +1595,111 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
         board[rr][cc] = null;
       }
 
-      // Remove cleared spawn-cells old tiles cleanly too
+      // Place newly formed special candies on spawn cells
       for (const sp of spawns) {
         const created = makeSimTile(sp.kind, sp.special, sp.r, sp.c);
         created.spawnPop = 0.2;
         board[sp.r][sp.c] = created;
       }
 
-      // Immediate column gravity & new candy spawn above tray
+      const remObs = countBoardObstacles(board, eng.overlays);
+      setObstacleRemaining(remObs);
+      if (obstacleTotalRef.current > 0 && remObs === 0 && !obstaclesClearedBonusRef.current) {
+        obstaclesClearedBonusRef.current = true;
+        obstacleBonus += 600;
+        labelPraise = { text: 'All Clear!', subtext: '全盤機關突破！額外 +600！' };
+        confetti({ particleCount: 55, spread: 75, origin: { y: 0.6 } });
+      }
+
+      const gained =
+        Math.round(
+          basePoints * (1 + (nextCombo - 1) * 0.45) * activeModeRef.current.scoreMultiplier
+        ) + obstacleBonus;
+      scoreRef.current += gained;
+      setScore(scoreRef.current);
+
+      if (nextCombo >= 3 || triggeredSpecials.length > 0) {
+        confetti({
+          particleCount: Math.min(45, 14 + nextCombo * 7),
+          spread: 56,
+          origin: { y: 0.65 },
+        });
+      }
+
+      eng.floatScores.push({
+        x: midC + 0.5,
+        y: midR + 0.5,
+        text: `+${gained}`,
+        color: nextCombo >= 3 ? '#f59e0b' : '#ec4899',
+        age: 0,
+        duration: 0.78,
+      });
+
+      const praiseChoice = labelPraise?.text === 'All Clear!'
+        ? labelPraise
+        : getCandyPraise(nextCombo, toClear.size) || labelPraise;
+      if (praiseChoice) {
+        eng.praise = {
+          text: praiseChoice.text,
+          subtext: praiseChoice.subtext,
+          age: 0,
+          duration: 0.85,
+        };
+      }
+
+      // Bidirectional column gravity (skips pinned caramel-locked tiles)
+      const gravityDir = chapter.gravityDir;
       for (let c = 0; c < GRID_SIZE; c += 1) {
+        const openRows: number[] = [];
         const survivors: SimTile[] = [];
-        for (let r = GRID_SIZE - 1; r >= 0; r -= 1) {
-          const t = board[r][c];
-          if (t) survivors.push(t);
+        if (gravityDir === 'down') {
+          for (let r = GRID_SIZE - 1; r >= 0; r -= 1) {
+            const t = board[r][c];
+            if (t?.locked) {
+              t.targetX = c;
+              t.targetY = r;
+              continue;
+            }
+            openRows.push(r);
+            if (t) survivors.push(t);
+          }
+        } else {
+          for (let r = 0; r < GRID_SIZE; r += 1) {
+            const t = board[r][c];
+            if (t?.locked) {
+              t.targetX = c;
+              t.targetY = r;
+              continue;
+            }
+            openRows.push(r);
+            if (t) survivors.push(t);
+          }
         }
-        const missing = GRID_SIZE - survivors.length;
 
-        for (let idx = 0; idx < survivors.length; idx += 1) {
-          const targetRow = GRID_SIZE - 1 - idx;
-          const tile = survivors[idx];
-          tile.targetX = c;
-          tile.targetY = targetRow;
-          board[targetRow][c] = tile;
-        }
-
-        for (let n = 0; n < missing; n += 1) {
-          const targetRow = missing - 1 - n;
-          const newTile = makeSimTile(
-            randomKind([], activeModeRef.current.activeKindCount),
-            'normal',
-            targetRow,
-            c
-          );
-          // Stagger each newly entering candy cleanly above row 0
-          newTile.y = -0.9 - n * 0.98;
-          newTile.vy = 2.5 + c * 0.35;
-          board[targetRow][c] = newTile;
+        for (let idx = 0; idx < openRows.length; idx += 1) {
+          const targetRow = openRows[idx];
+          if (idx < survivors.length) {
+            const tile = survivors[idx];
+            tile.targetX = c;
+            tile.targetY = targetRow;
+            board[targetRow][c] = tile;
+          } else {
+            const spawnIdx = idx - survivors.length;
+            const newTile = makeSimTile(
+              randomKind([], activeModeRef.current.activeKindCount),
+              'normal',
+              targetRow,
+              c
+            );
+            if (gravityDir === 'down') {
+              newTile.y = -0.9 - spawnIdx * 0.98;
+              newTile.vy = 2.5 + c * 0.35;
+            } else {
+              newTile.y = GRID_SIZE - 0.1 + spawnIdx * 0.98;
+              newTile.vy = -(2.5 + c * 0.35);
+            }
+            board[targetRow][c] = newTile;
+          }
         }
       }
 
@@ -1226,6 +1719,17 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
       const tileA = eng.board[r1][c1];
       const tileB = eng.board[r2][c2];
       if (!tileA || !tileB) return;
+
+      if (tileA.locked || tileB.locked) {
+        soundFx.playCrushMismatch();
+        eng.selectedCell = null;
+        eng.drag = null;
+        setStatusNotice('焦糖鎖住咗精靈！試下在旁邊三連消或用特效炸開佢～');
+        window.setTimeout(() => {
+          if (mountedRef.current) setStatusNotice(null);
+        }, 1500);
+        return;
+      }
 
       if (!hasStarted) setHasStarted(true);
       soundFx.unlockAudio();
@@ -1261,7 +1765,7 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
         targetLevelOverride !== undefined
           ? Math.max(1, Math.min(crushProgressRef.current.level, targetLevelOverride))
           : Math.max(1, Math.min(crushProgressRef.current.level, playingLevelRef.current));
-      const targetMode =
+      const targetMode: CrushModeConfig =
         targetModeId === 'level'
           ? getCrushLevelConfig(safeTargetLv)
           : STATIC_MODES.find((m) => m.id === targetModeId) || STATIC_MODES[0];
@@ -1274,7 +1778,16 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
       }
 
       const eng = engineRef.current;
-      eng.board = buildFreshBoard(targetMode.activeKindCount);
+      const stage = buildChapterStageSetup(
+        targetMode.activeKindCount,
+        targetMode.chapter,
+        targetMode.levelNumber
+      );
+      eng.board = stage.board;
+      eng.overlays = stage.overlays;
+      obstaclesClearedBonusRef.current = false;
+      setObstacleTotal(stage.obstacleTotal);
+      setObstacleRemaining(stage.obstacleTotal);
       eng.phase = 'idle';
       eng.phaseTimer = 0;
       eng.pendingSwap = null;
@@ -1427,14 +1940,25 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
               tile.x += (tile.targetX - tile.x) * swapDamp;
               if (Math.abs(tile.x - tile.targetX) < 0.004) tile.x = tile.targetX;
 
-              // Gravity drop along Y with cushioned jelly squish bounce on landing
+              // Bidirectional gravity along Y (downward drop or upward anti-gravity float)
               if (tile.y < tile.targetY - 0.002) {
-                tile.vy += 42 * dt;
+                tile.vy = Math.max(0, tile.vy) + 42 * dt;
                 tile.y += tile.vy * dt;
                 allSettled = false;
                 if (tile.y >= tile.targetY) {
                   tile.y = tile.targetY;
-                  const impact = Math.min(0.16, tile.vy * 0.011);
+                  const impact = Math.min(0.16, Math.abs(tile.vy) * 0.011);
+                  tile.vy = 0;
+                  tile.scaleX = 1 + impact;
+                  tile.scaleY = 1 - impact * 0.9;
+                }
+              } else if (tile.y > tile.targetY + 0.002) {
+                tile.vy = Math.min(0, tile.vy) - 42 * dt;
+                tile.y += tile.vy * dt;
+                allSettled = false;
+                if (tile.y <= tile.targetY) {
+                  tile.y = tile.targetY;
+                  const impact = Math.min(0.16, Math.abs(tile.vy) * 0.011);
                   tile.vy = 0;
                   tile.scaleX = 1 + impact;
                   tile.scaleY = 1 - impact * 0.9;
@@ -1631,7 +2155,8 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
               if (!findFirstValidMove(eng.board)) {
                 eng.board = shuffleExistingBoard(
                   eng.board,
-                  activeModeRef.current.activeKindCount
+                  activeModeRef.current.activeKindCount,
+                  activeModeRef.current.chapter.gravityDir
                 );
                 soundFx.playCrushPowerup();
                 setStatusNotice('盤面無可消除組合，自動甜心洗牌！');
@@ -1705,19 +2230,76 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
       drawRoundedRectPath(ctx, pad, pad, boardSize, boardSize, 18);
       ctx.clip();
 
-      // Frosted sunken Candy Crush checkerboard tray
+      const curChapter = activeModeRef.current.chapter;
+
+      // Chapter-themed checkerboard tray
       for (let r = 0; r < GRID_SIZE; r += 1) {
         for (let c = 0; c < GRID_SIZE; c += 1) {
           const cx = pad + c * cell;
           const cy = pad + r * cell;
           const isAlt = (r + c) % 2 === 1;
-          ctx.fillStyle = isAlt ? 'rgba(255, 224, 238, 0.92)' : 'rgba(255, 249, 252, 0.96)';
+          ctx.fillStyle = isAlt ? curChapter.boardTintA : curChapter.boardTintB;
           ctx.fillRect(cx, cy, cell + 0.5, cell + 0.5);
 
           // Delicate tile groove rim
-          ctx.strokeStyle = 'rgba(244, 114, 182, 0.16)';
+          ctx.strokeStyle =
+            curChapter.gravityDir === 'up'
+              ? 'rgba(139, 92, 246, 0.16)'
+              : 'rgba(244, 114, 182, 0.16)';
           ctx.lineWidth = 1;
           ctx.strokeRect(cx + 0.5, cy + 0.5, cell - 1, cell - 1);
+        }
+      }
+
+      // Gentle upward rising star-bubbles when Anti-Gravity chapter is active
+      if (curChapter.gravityDir === 'up') {
+        ctx.save();
+        ctx.fillStyle = 'rgba(167, 139, 250, 0.18)';
+        for (let b = 0; b < 10; b += 1) {
+          const bx = pad + (((b * 73 + 19) % 100) / 100) * boardSize;
+          const speed = 0.08 + (b % 3) * 0.04;
+          const byNorm = 1 - ((now * 0.001 * speed + b * 0.13) % 1);
+          const by = pad + byNorm * boardSize;
+          const br = Math.max(2, cell * (0.07 + (b % 3) * 0.03));
+          ctx.beginPath();
+          ctx.arc(bx, by, br, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Render Berry Jelly cushions underneath candy pieces
+      for (let r = 0; r < GRID_SIZE; r += 1) {
+        for (let c = 0; c < GRID_SIZE; c += 1) {
+          const ov = eng.overlays[r]?.[c];
+          if (ov && ov.type === 'jelly' && ov.hp > 0) {
+            const jx = pad + c * cell + cell * 0.06;
+            const jy = pad + r * cell + cell * 0.06;
+            const jSize = cell * 0.88;
+            ctx.save();
+            drawRoundedRectPath(ctx, jx, jy, jSize, jSize, cell * 0.22);
+            ctx.fillStyle =
+              ov.hp >= 2 ? 'rgba(244, 63, 94, 0.34)' : 'rgba(251, 113, 133, 0.26)';
+            ctx.fill();
+            ctx.lineWidth = ov.hp >= 2 ? 2.5 : 1.5;
+            ctx.strokeStyle =
+              ov.hp >= 2 ? 'rgba(225, 29, 72, 0.72)' : 'rgba(244, 63, 94, 0.52)';
+            ctx.stroke();
+
+            // Gloss highlight
+            drawRoundedRectPath(ctx, jx + jSize * 0.12, jy + jSize * 0.09, jSize * 0.55, jSize * 0.16, 4);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.fill();
+
+            if (ov.hp >= 2) {
+              ctx.font = `900 ${Math.max(9, Math.round(cell * 0.2))}px "Fredoka", sans-serif`;
+              ctx.fillStyle = '#be123c';
+              ctx.textAlign = 'right';
+              ctx.textBaseline = 'top';
+              ctx.fillText('×2', jx + jSize - 3, jy + 2);
+            }
+            ctx.restore();
+          }
         }
       }
 
@@ -1844,6 +2426,71 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
           1,
           rot
         );
+
+        // Caramel Ribbon Lock overlay on pinned candies
+        if (tile.locked) {
+          const half = cell * 0.42;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.lineCap = 'round';
+          ctx.lineWidth = Math.max(2.5, cell * 0.085);
+          ctx.strokeStyle = '#92400e';
+          ctx.beginPath();
+          ctx.moveTo(-half, -half);
+          ctx.lineTo(half, half);
+          ctx.moveTo(half, -half);
+          ctx.lineTo(-half, half);
+          ctx.stroke();
+
+          ctx.lineWidth = Math.max(1.5, cell * 0.045);
+          ctx.strokeStyle = '#fde68a';
+          ctx.beginPath();
+          ctx.moveTo(-half, -half);
+          ctx.lineTo(half, half);
+          ctx.moveTo(half, -half);
+          ctx.lineTo(-half, half);
+          ctx.stroke();
+
+          // Small caramel lock dot at center-bottom
+          ctx.fillStyle = '#fbbf24';
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(0, half * 0.62, cell * 0.13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Render Frosting Ice Glaze over ice cells
+      for (let r = 0; r < GRID_SIZE; r += 1) {
+        for (let c = 0; c < GRID_SIZE; c += 1) {
+          const ov = eng.overlays[r]?.[c];
+          if (ov && ov.type === 'ice' && ov.hp > 0) {
+            const ix = pad + c * cell + 2;
+            const iy = pad + r * cell + 2;
+            const iSize = cell - 4;
+            ctx.save();
+            drawRoundedRectPath(ctx, ix, iy, iSize, iSize, cell * 0.22);
+            ctx.fillStyle = 'rgba(186, 230, 253, 0.36)';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
+            ctx.stroke();
+
+            // Crisp diagonal frost shine & facet lines
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(ix + iSize * 0.18, iy + iSize * 0.32);
+            ctx.lineTo(ix + iSize * 0.36, iy + iSize * 0.14);
+            ctx.moveTo(ix + iSize * 0.65, iy + iSize * 0.84);
+            ctx.lineTo(ix + iSize * 0.84, iy + iSize * 0.65);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
       }
 
       // Render Beams (Striped clears)
@@ -2032,6 +2679,17 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
     const hit = getGridCoordsFromEvent(e);
     if (!hit) return;
 
+    if (eng.board[hit.r]?.[hit.c]?.locked) {
+      soundFx.playCrushMismatch();
+      eng.selectedCell = null;
+      eng.drag = null;
+      setStatusNotice('焦糖鎖住咗精靈！試下在旁邊三連消或用特效炸開佢～');
+      window.setTimeout(() => {
+        if (mountedRef.current) setStatusNotice(null);
+      }, 1500);
+      return;
+    }
+
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -2125,7 +2783,11 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
     eng.selectedCell = null;
     eng.activeHint = null;
     eng.idleHint = null;
-    eng.board = shuffleExistingBoard(eng.board, activeMode.activeKindCount);
+    eng.board = shuffleExistingBoard(
+      eng.board,
+      activeMode.activeKindCount,
+      activeMode.chapter.gravityDir
+    );
     eng.phase = 'falling';
     setStatusNotice('已為你甜心洗牌！');
     window.setTimeout(() => {
@@ -2254,14 +2916,20 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
                 </div>
               )}
 
-              <div className="space-y-0.5 min-w-0">
+              <div className="space-y-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="px-2 py-0.5 rounded-lg bg-pink-500 text-white text-xs font-black inline-flex items-center gap-1">
                     <Crown className="w-3 h-3" />
                     第 {playingLevel} 關
                   </span>
-                  <span className="text-sm font-black text-slate-900">
-                    {activeMode.levelTitle}
+                  <span
+                    className={`px-2 py-0.5 rounded-lg text-[11px] font-black border ${
+                      activeMode.chapter.isBossStage
+                        ? 'bg-gradient-to-r from-amber-400 to-rose-500 text-white border-amber-300 shadow-2xs'
+                        : 'bg-white text-pink-700 border-pink-200'
+                    }`}
+                  >
+                    {activeMode.chapter.name} · {activeMode.chapter.badge}
                   </span>
                   {playingLevel < crushProgress.level && (
                     <span className="text-[10px] font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-md">
@@ -2270,12 +2938,34 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] font-bold text-slate-600">
+                <p className="text-[11px] font-bold text-slate-700">
+                  {activeMode.chapter.desc}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-bold text-slate-600">
                   <span>累積星數：★ {crushProgress.totalStars}</span>
-                  <span>通關次數：{crushProgress.clearedCount} 次</span>
                   <span>
                     本關守護精靈：{activeMode.guardian?.name || '蜜桃粉兔'}
                   </span>
+                  {obstacleTotal > 0 && (
+                    <span
+                      className={`px-2 py-0.5 rounded-md font-black ${
+                        obstacleRemaining === 0
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : 'bg-sky-100 text-sky-800'
+                      }`}
+                    >
+                      {obstacleRemaining === 0
+                        ? '✨ 全盤機關已突破！'
+                        : `剩下機關：${obstacleRemaining}/${obstacleTotal}`}
+                    </span>
+                  )}
+                  {activeMode.chapter.gravityDir === 'up' && (
+                    <span className="px-2 py-0.5 rounded-md bg-violet-100 text-violet-700 font-black">
+                      🎈 向上飄浮重力
+                    </span>
+                  )}
+                  <span className="text-pink-600">{activeMode.chapter.nextUnlockHint}</span>
                 </div>
               </div>
             </div>
@@ -2591,17 +3281,27 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
           </div>
         </div>
 
-        {/* Status / Shuffle Banner */}
+        {/* Status / Shuffle / Chapter Mechanic Banner */}
         <div className={`${isFullscreen ? 'min-h-[18px]' : 'min-h-[24px]'} flex items-center justify-center`}>
           {statusNotice ? (
             <span className="px-3 py-0.5 rounded-xl bg-gradient-to-r from-pink-500 to-amber-500 text-white text-[11px] font-black shadow-xs">
               {statusNotice}
             </span>
+          ) : isFullscreen && modeId === 'level' ? (
+            <span className="text-[10px] sm:text-[11px] font-black text-pink-700 text-center truncate max-w-full px-2">
+              {activeMode.chapter.badge}
+              {obstacleTotal > 0
+                ? obstacleRemaining === 0
+                  ? ' · ✨機關全清！'
+                  : ` · 機關 ${obstacleRemaining}/${obstacleTotal}`
+                : ''}
+              {activeMode.chapter.gravityDir === 'up' ? ' · 🎈向上飄浮' : ''}
+            </span>
           ) : (
             <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 text-center">
               {isFullscreen
                 ? '上下左右滑動精靈即可交換 · 全螢幕觸控已鎖定'
-                : '手指直接輕掃交換精靈，或點擊兩隻相鄰精靈 · 60fps 順滑落下連消！'}
+                : '手指直接輕掃交換精靈，或點擊兩隻相鄰精靈 · 每 10 關解鎖新機關與新變化！'}
             </span>
           )}
         </div>
@@ -2677,7 +3377,8 @@ export const CandyCrushGame: React.FC<CandyCrushGameProps> = ({
                       : '步數／時間結束！'}
                   </h3>
                   <p className="text-xs font-bold text-slate-500">
-                    {activeMode.label} · 最高連消 ×{maxCombo}
+                    {modeId === 'level' ? activeMode.chapter.name : activeMode.label} · 最高連消 ×{maxCombo}
+                    {activeMode.chapter.isBossStage && isVictory ? ' · Boss 1.5× 星幣獎勵！' : ''}
                   </p>
                 </div>
 
