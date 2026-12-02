@@ -13,14 +13,59 @@ interface Message {
   time: string;
 }
 
-function loadJsonFromStorage<T>(key: string, fallback: T): T {
+function loadValidArrayFromStorage<T>(
+  key: string,
+  validator: (item: unknown) => item is T,
+  fallback: T[]
+): T[] {
   if (typeof window === 'undefined') return fallback;
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return fallback;
-    return JSON.parse(raw) as T;
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return fallback;
+    return parsed.filter(validator);
   } catch {
     return fallback;
+  }
+}
+
+function isValidSwipeProfile(item: unknown): item is SwipeProfile {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+  const p = item as Partial<SwipeProfile>;
+  return (
+    typeof p.id === 'string' &&
+    typeof p.name === 'string' &&
+    typeof p.mbti === 'string' &&
+    typeof p.zodiac === 'string' &&
+    Array.isArray(p.interests) &&
+    Array.isArray(p.replies)
+  );
+}
+
+function loadValidChatMapFromStorage(key: string): Record<string, Message[]> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const cleaned: Record<string, Message[]> = {};
+    for (const [profileId, list] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!Array.isArray(list)) continue;
+      cleaned[profileId] = list.filter(
+        (m): m is Message =>
+          Boolean(m) &&
+          typeof m === 'object' &&
+          typeof (m as Partial<Message>).id === 'string' &&
+          ((m as Partial<Message>).sender === 'user' || (m as Partial<Message>).sender === 'match') &&
+          typeof (m as Partial<Message>).text === 'string' &&
+          typeof (m as Partial<Message>).time === 'string'
+      );
+    }
+    return cleaned;
+  } catch {
+    return {};
   }
 }
 
@@ -54,10 +99,10 @@ export const SwipeMatchSimulator: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [matchedProfile, setMatchedProfile] = useState<SwipeProfile | null>(null);
   const [matchedList, setMatchedList] = useState<SwipeProfile[]>(() =>
-    loadJsonFromStorage<SwipeProfile[]>(matchesKey, [])
+    loadValidArrayFromStorage(matchesKey, isValidSwipeProfile, [])
   );
   const [chatHistoryMap, setChatHistoryMap] = useState<Record<string, Message[]>>(() =>
-    loadJsonFromStorage<Record<string, Message[]>>(chatsKey, {})
+    loadValidChatMapFromStorage(chatsKey)
   );
   const [showChatModal, setShowChatModal] = useState(false);
   const [inputText, setInputText] = useState('');
@@ -71,8 +116,8 @@ export const SwipeMatchSimulator: React.FC = () => {
 
   // Reload persisted matches/chats when account changes
   useEffect(() => {
-    setMatchedList(loadJsonFromStorage<SwipeProfile[]>(matchesKey, []));
-    setChatHistoryMap(loadJsonFromStorage<Record<string, Message[]>>(chatsKey, {}));
+    setMatchedList(loadValidArrayFromStorage(matchesKey, isValidSwipeProfile, []));
+    setChatHistoryMap(loadValidChatMapFromStorage(chatsKey));
   }, [matchesKey, chatsKey]);
 
   // Persist matches & chats automatically

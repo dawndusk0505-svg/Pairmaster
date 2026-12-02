@@ -429,7 +429,7 @@ class SoundEffects {
     try {
       const saved = localStorage.getItem('pairmaster_audio_muted');
       if (saved !== null) {
-        this.isMuted = JSON.parse(saved);
+        this.isMuted = Boolean(JSON.parse(saved));
       }
     } catch {
       this.isMuted = false;

@@ -42,18 +42,26 @@ function readProgress(uid?: string | null): KingdomProgressState {
   try {
     const raw = localStorage.getItem(getStorageKey(uid));
     if (!raw) return defaultState;
-    const parsed = JSON.parse(raw) as Partial<KingdomProgressState>;
+    const rawParsed: unknown = JSON.parse(raw);
+    if (!rawParsed || typeof rawParsed !== 'object' || Array.isArray(rawParsed)) {
+      return defaultState;
+    }
+    const parsed = rawParsed as Partial<KingdomProgressState>;
     const validIds = new Set(CANDY_SPIRIT_ITEMS.map((i) => i.id));
     const unlockedSet = new Set([
       ...STARTER_CARDS,
-      ...(Array.isArray(parsed.unlockedCardIds) ? parsed.unlockedCardIds.filter((id) => validIds.has(id)) : []),
+      ...(Array.isArray(parsed.unlockedCardIds)
+        ? parsed.unlockedCardIds.filter((id): id is string => typeof id === 'string' && validIds.has(id))
+        : []),
     ]);
     return {
-      candyCoins: typeof parsed.candyCoins === 'number' && parsed.candyCoins >= 0 ? Math.floor(parsed.candyCoins) : INITIAL_COINS,
+      candyCoins: typeof parsed.candyCoins === 'number' && Number.isFinite(parsed.candyCoins) && parsed.candyCoins >= 0 ? Math.floor(parsed.candyCoins) : INITIAL_COINS,
       unlockedCardIds: Array.from(unlockedSet),
-      unlockedPairIds: Array.isArray(parsed.unlockedPairIds) ? parsed.unlockedPairIds : [],
-      bestTowerFloor: typeof parsed.bestTowerFloor === 'number' ? Math.max(0, parsed.bestTowerFloor) : 0,
-      mergedMaxTier: typeof parsed.mergedMaxTier === 'number' ? Math.max(0, parsed.mergedMaxTier) : 0,
+      unlockedPairIds: Array.isArray(parsed.unlockedPairIds)
+        ? parsed.unlockedPairIds.filter((id): id is string => typeof id === 'string')
+        : [],
+      bestTowerFloor: typeof parsed.bestTowerFloor === 'number' && Number.isFinite(parsed.bestTowerFloor) ? Math.max(0, parsed.bestTowerFloor) : 0,
+      mergedMaxTier: typeof parsed.mergedMaxTier === 'number' && Number.isFinite(parsed.mergedMaxTier) ? Math.max(0, parsed.mergedMaxTier) : 0,
       mergedSources: Array.isArray(parsed.mergedSources) ? parsed.mergedSources.filter((s): s is string => typeof s === 'string') : [],
     };
   } catch {

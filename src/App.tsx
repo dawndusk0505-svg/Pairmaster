@@ -23,14 +23,92 @@ const SpiritCollectionWall = lazy(() => import('./components/SpiritCollectionWal
 
 interface ErrorBoundaryState {
   hasError: boolean;
+  errorSummary: string;
+}
+
+async function clearServiceWorkersAndCaches(): Promise<void> {
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((reg) => reg.unregister().catch(() => false)));
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k).catch(() => false)));
+    }
+  } catch {
+    // ignore
+  }
+}
+
+function clearVolatileLocalStorage(): void {
+  try {
+    const exactKeys = [
+      'pairmaster_custom_theme_v2',
+      'pairmaster_compat_my_profile_v1',
+      'pairmaster_audio_muted',
+    ];
+    exactKeys.forEach((k) => localStorage.removeItem(k));
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('pairmaster_swipe_')) {
+        keysToRemove.push(key);
+      }
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // ignore
+  }
 }
 
 class AppErrorBoundary extends React.Component<{ children: React.ReactNode }, ErrorBoundaryState> {
-  state: ErrorBoundaryState = { hasError: false };
+  state: ErrorBoundaryState = { hasError: false, errorSummary: '' };
 
-  static getDerivedStateFromError(): ErrorBoundaryState {
-    return { hasError: true };
+  static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
+    const errObj = error instanceof Error ? error : null;
+    const summary = errObj
+      ? `${errObj.name || 'Error'}: ${errObj.message || 'Unknown error'}`
+      : String(error || 'Unknown error');
+    return { hasError: true, errorSummary: summary.slice(0, 180) };
   }
+
+  componentDidCatch(error: Error) {
+    const msg = error?.message || '';
+    const isChunkError =
+      /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk|ChunkLoadError|Unable to preload CSS/i.test(
+        msg
+      );
+    if (isChunkError) {
+      try {
+        if (sessionStorage.getItem('pm_chunk_heal_once') !== '1') {
+          sessionStorage.setItem('pm_chunk_heal_once', '1');
+          void clearServiceWorkersAndCaches().then(() => {
+            window.location.reload();
+          });
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  handleHardRefresh = () => {
+    void clearServiceWorkersAndCaches().then(() => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('_pm_reload', String(Date.now()));
+      window.location.replace(url.toString());
+    });
+  };
+
+  handleClearLocalAndRefresh = () => {
+    clearVolatileLocalStorage();
+    this.handleHardRefresh();
+  };
 
   render() {
     if (this.state.hasError) {
@@ -43,16 +121,35 @@ class AppErrorBoundary extends React.Component<{ children: React.ReactNode }, Er
             <div className="space-y-1.5">
               <h2 className="text-lg font-black text-slate-900">頁面載入遇到小阻滯</h2>
               <p className="text-xs font-bold text-slate-500 leading-relaxed">
-                可能因為網絡訊號切換或系統剛更新版本，請重新整理頁面即可恢復順暢遊玩！
+                可能因為裝置留存了舊版網頁快取或異常暫存，點擊下方按鈕清除舊快取並重新載入即可恢復！
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="w-full py-2.5 px-4 text-xs font-black text-white bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 rounded-2xl shadow-md cursor-pointer"
-            >
-              重新整理 PairMaster
-            </button>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={this.handleHardRefresh}
+                className="w-full py-2.5 px-4 text-xs font-black text-white bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-600 hover:to-rose-500 rounded-2xl shadow-md cursor-pointer"
+              >
+                重新整理 PairMaster
+              </button>
+              <button
+                type="button"
+                onClick={this.handleClearLocalAndRefresh}
+                className="w-full py-2 px-4 text-[11px] font-bold text-pink-700 bg-pink-50 hover:bg-pink-100 border border-pink-200 rounded-2xl cursor-pointer"
+              >
+                清除異常暫存並重載（保留帳號進度）
+              </button>
+            </div>
+            {this.state.errorSummary && (
+              <details className="text-left bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <summary className="text-[10px] font-bold text-slate-500 cursor-pointer select-none">
+                  查看技術診斷訊息
+                </summary>
+                <p className="mt-1.5 text-[10px] font-mono text-slate-600 break-all">
+                  {this.state.errorSummary}
+                </p>
+              </details>
+            )}
           </div>
         </div>
       );
@@ -64,10 +161,29 @@ class AppErrorBoundary extends React.Component<{ children: React.ReactNode }, Er
 function loadSavedCustomTheme(): MatchTheme | null {
   try {
     const saved = localStorage.getItem('pairmaster_custom_theme_v2');
-    if (saved) {
-      const parsed = JSON.parse(saved) as MatchTheme;
-      if (parsed?.items?.length >= 6) return parsed;
+    if (!saved) return null;
+    const parsed = JSON.parse(saved) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const candidate = parsed as Partial<MatchTheme>;
+    if (
+      typeof candidate.id !== 'string' ||
+      typeof candidate.name !== 'string' ||
+      !Array.isArray(candidate.items) ||
+      candidate.items.length < 6
+    ) {
+      return null;
     }
+    const validItems = candidate.items.every(
+      (item) =>
+        item &&
+        typeof item === 'object' &&
+        typeof item.id === 'string' &&
+        typeof item.name === 'string' &&
+        typeof item.symbol === 'string' &&
+        typeof item.color === 'string'
+    );
+    if (!validItems) return null;
+    return candidate as MatchTheme;
   } catch {
     // ignore
   }

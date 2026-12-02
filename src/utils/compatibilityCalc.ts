@@ -100,8 +100,8 @@ export function calculateCompatibility(personA: PersonData, personB: PersonData)
   }
 
   let mbtiScore = 82;
-  const m1 = personA.mbti.toUpperCase();
-  const m2 = personB.mbti.toUpperCase();
+  const m1 = String(personA.mbti || 'INFJ').toUpperCase();
+  const m2 = String(personB.mbti || 'ENFP').toUpperCase();
 
   const goldenPairs: [string, string][] = [
     ['INFJ', 'ENFP'], ['INFJ', 'ENTP'], ['INFP', 'ENFJ'], ['INFP', 'ENTJ'],

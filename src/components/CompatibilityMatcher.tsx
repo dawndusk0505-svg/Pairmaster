@@ -50,12 +50,21 @@ function loadSavedMyProfile(): SavedCompatProfile | null {
   try {
     const raw = localStorage.getItem(SAVED_MY_PROFILE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<SavedCompatProfile>;
-    if (parsed.name && parsed.birthDate && parsed.mbti) {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const candidate = parsed as Partial<SavedCompatProfile>;
+    if (
+      typeof candidate.name === 'string' &&
+      candidate.name.trim() &&
+      typeof candidate.birthDate === 'string' &&
+      candidate.birthDate.trim() &&
+      typeof candidate.mbti === 'string' &&
+      candidate.mbti.trim()
+    ) {
       return {
-        name: String(parsed.name),
-        birthDate: String(parsed.birthDate),
-        mbti: String(parsed.mbti),
+        name: candidate.name,
+        birthDate: candidate.birthDate,
+        mbti: candidate.mbti,
       };
     }
   } catch {
@@ -167,7 +176,14 @@ export const CompatibilityMatcher: React.FC = () => {
 
   // Auto-seed Partner A with user's cloud favoriteMbti if no local custom preset exists yet
   useEffect(() => {
-    if (hasAppliedInitialProfile || savedMyProfile || !favoriteMbti) return;
+    if (
+      hasAppliedInitialProfile ||
+      savedMyProfile ||
+      typeof favoriteMbti !== 'string' ||
+      !favoriteMbti.trim()
+    ) {
+      return;
+    }
     setPersonA((prev) => {
       const next = {
         ...prev,
