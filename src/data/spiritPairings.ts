@@ -116,11 +116,10 @@ export const ARCADE_GAMES_META: ArcadeGameMeta[] = [
     id: 'slice',
     title: '精靈果園切切樂',
     shortTitle: '果園切切樂',
-    badge: 'NEW · 爽快連切',
+    badge: '爽快連切',
     tagline: '劃屏一刀連切甜心水果與糖果精靈！觸發彩虹 Fever 狂熱連擊爆賺星幣～',
     accentGradient: 'from-rose-500 via-orange-400 to-amber-400',
     iconEmoji: '🍉',
-    isNew: true,
   },
   {
     id: 'merge',

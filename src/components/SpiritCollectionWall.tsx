@@ -94,7 +94,7 @@ export const SpiritCollectionWall: React.FC = () => {
             <span>星幣精靈閃卡圖鑑牆</span>
           </h2>
           <p className="text-xs sm:text-sm font-bold text-slate-600">
-            玩遍 6 款王國遊戲即可賺取星幣！抽齊 25 位糖果精靈、11 款魔法用具與 11 組命定 CP 徽章～
+            玩遍多款王國遊戲即可賺取星幣！抽齊 25 位糖果精靈、11 款魔法用具與 11 組命定 CP 徽章～
           </p>
         </div>
 
