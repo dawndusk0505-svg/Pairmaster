@@ -76,7 +76,7 @@
         },
         "gameMode": {
           "type": "string",
-          "enum": ["flip", "link", "merge", "cpstack", "conveyor", "tower", "duel", "crush"]
+          "enum": ["flip", "link", "merge", "cpstack", "conveyor", "tower", "duel", "crush", "slice"]
         },
         "themeId": {
           "type": "string",
@@ -253,7 +253,7 @@
         },
         "gameMode": {
           "type": "string",
-          "enum": ["flip", "link", "merge", "cpstack", "conveyor", "tower", "duel", "crush"]
+          "enum": ["flip", "link", "merge", "cpstack", "conveyor", "tower", "duel", "crush", "slice"]
         },
         "themeId": {
           "type": "string",

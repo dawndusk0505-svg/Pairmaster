@@ -16,6 +16,7 @@ const SpiritMergeGame = lazy(() => import('./games/SpiritMergeGame'));
 const SpiritTowerGame = lazy(() => import('./games/SpiritTowerGame'));
 const FriendDuelGame = lazy(() => import('./games/FriendDuelGame'));
 const CandyCrushGame = lazy(() => import('./games/CandyCrushGame'));
+const CandySliceGame = lazy(() => import('./games/CandySliceGame'));
 
 interface ArcadeHubProps {
   customTheme?: MatchTheme | null;
@@ -135,7 +136,7 @@ export const ArcadeHub: React.FC<ArcadeHubProps> = ({
                 <div>
                   <h2 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-1.5">
                     <CandySticker symbol="🎮" className="w-5 h-5" />
-                    <span>糖果王國遊戲廳（按需載入 · 6 大精選玩法）</span>
+                    <span>糖果王國遊戲廳（按需載入 · 7 大精選玩法）</span>
                   </h2>
                   <p className="text-[11px] font-bold text-slate-500">
                     每次只運作你正在玩的 1 款遊戲，輕盈流暢唔發熱！每局完結即賺星幣解鎖閃卡～
@@ -172,8 +173,8 @@ export const ArcadeHub: React.FC<ArcadeHubProps> = ({
               </div>
             </div>
 
-            {/* 6-Game Responsive Selector */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            {/* 7-Game Responsive Selector */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
               {ARCADE_GAMES_META.map((game) => {
                 const isSelected = selectedGame === game.id;
                 return (
@@ -270,6 +271,13 @@ export const ArcadeHub: React.FC<ArcadeHubProps> = ({
           )}
           {selectedGame === 'crush' && (
             <CandyCrushGame
+              isActiveTab={isActiveTab}
+              isFullscreen={isFullscreen}
+              onOpenMyRecords={onOpenMyRecords}
+            />
+          )}
+          {selectedGame === 'slice' && (
+            <CandySliceGame
               isActiveTab={isActiveTab}
               isFullscreen={isFullscreen}
               onOpenMyRecords={onOpenMyRecords}

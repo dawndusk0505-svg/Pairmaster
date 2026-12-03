@@ -108,7 +108,7 @@ service cloud.firestore {
         && isValidId(data.userId)
         && data.userId == request.auth.uid
         && data.userId == userId
-        && data.gameMode in ['flip', 'link', 'merge', 'cpstack', 'conveyor', 'tower', 'duel', 'crush']
+        && data.gameMode in ['flip', 'link', 'merge', 'cpstack', 'conveyor', 'tower', 'duel', 'crush', 'slice']
         && data.themeId is string
         && data.themeId.size() >= 1
         && data.themeId.size() <= 64
@@ -215,7 +215,7 @@ service cloud.firestore {
         && data.displayName.size() >= 1
         && data.displayName.size() <= 60
         && (!('avatarSpiritId' in data) || isValidOptionalSpiritId(data.avatarSpiritId))
-        && data.gameMode in ['flip', 'link', 'merge', 'cpstack', 'conveyor', 'tower', 'duel', 'crush']
+        && data.gameMode in ['flip', 'link', 'merge', 'cpstack', 'conveyor', 'tower', 'duel', 'crush', 'slice']
         && data.themeId is string
         && data.themeId.size() >= 1
         && data.themeId.size() <= 64

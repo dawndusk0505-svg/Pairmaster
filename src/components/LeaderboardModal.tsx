@@ -86,6 +86,12 @@ const DIFFICULTY_FILTERS_BY_MODE: Record<LeaderboardFilterMode, { id: string; la
     { id: 'fever', label: '狂熱 25 步' },
     { id: 'blitz60', label: '60 秒狂飆' },
   ],
+  slice: [
+    { id: 'all', label: '全部模式' },
+    { id: 'classic3', label: '經典 3 命' },
+    { id: 'arcade60', label: '60 秒狂飆' },
+    { id: 'zen90', label: '90 秒禪切' },
+  ],
   daily: [
     { id: 'all', label: '全部挑戰' },
     { id: 'flip', label: '翻牌今日盤' },
@@ -102,6 +108,7 @@ const THEME_NAME_MAP = new Map<string, string>([
   ['candy-tower', '無盡糖果高塔'],
   ['candy-duel', '同盤好友 PK'],
   ['candy-crush', '精靈星願碰碰樂'],
+  ['candy-slice', '精靈果園切切樂'],
 ]);
 
 function resolveThemeName(themeId: string, storedName?: string): string {
@@ -534,6 +541,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 ['flip', '翻牌記憶'],
                 ['link', '連連看'],
                 ['crush', '精靈碰碰樂'],
+                ['slice', '果園切切樂'],
                 ['merge', '合成大精靈'],
                 ['tower', '百層爬塔'],
                 ['duel', '好友 PK'],

@@ -40,7 +40,11 @@ type SfxKey =
   | 'crushMatch5'
   | 'crushMatch6'
   | 'crushPowerup'
-  | 'crushVictory';
+  | 'crushVictory'
+  | 'sliceJuicy'
+  | 'sliceCombo'
+  | 'sliceBomb'
+  | 'sliceFever';
 
 const HAPPY_BIRTHDAY_MELODY: NoteSpec[] = [
   // Phrase 1: Hap-py birth-day to you
@@ -412,6 +416,10 @@ class SoundEffects {
     crushMatch6: 0,
     crushPowerup: 0,
     crushVictory: 0,
+    sliceJuicy: 0,
+    sliceCombo: 0,
+    sliceBomb: 0,
+    sliceFever: 0,
   };
 
   private victoryAudio: HTMLAudioElement | null = null;
@@ -704,6 +712,52 @@ class SoundEffects {
           0.62
         );
         break;
+      case 'sliceJuicy':
+        spec = renderCuteCelestaPcm(
+          [
+            { f: 740.0, offset: 0, dur: 0.08, pop: true },
+            { f: 1174.66, offset: 0.022, dur: 0.14 },
+          ],
+          0.18,
+          0.52
+        );
+        break;
+      case 'sliceCombo':
+        spec = renderCuteCelestaPcm(
+          [
+            { f: 659.25, offset: 0, dur: 0.12, pop: true },
+            { f: 987.77, offset: 0.03, dur: 0.16 },
+            { f: 1318.51, offset: 0.06, dur: 0.22 },
+            { f: 1760.0, offset: 0.09, dur: 0.28 },
+          ],
+          0.38,
+          0.56
+        );
+        break;
+      case 'sliceBomb':
+        spec = renderCuteCelestaPcm(
+          [
+            { f: 196.0, offset: 0, dur: 0.22, warmPad: true },
+            { f: 146.83, offset: 0.04, dur: 0.28, warmPad: true },
+            { f: 110.0, offset: 0.09, dur: 0.34, warmPad: true },
+          ],
+          0.45,
+          0.56
+        );
+        break;
+      case 'sliceFever':
+        spec = renderCuteCelestaPcm(
+          [
+            { f: 523.25, offset: 0, dur: 0.16, pop: true },
+            { f: 659.25, offset: 0.04, dur: 0.18 },
+            { f: 783.99, offset: 0.08, dur: 0.2 },
+            { f: 1046.5, offset: 0.12, dur: 0.24 },
+            { f: 1567.98, offset: 0.16, dur: 0.34, warmPad: true },
+          ],
+          0.52,
+          0.58
+        );
+        break;
       case 'birthday': {
         const b = getHappyBirthdayBufferSpec();
         spec = { samples: b.samples, sampleRate: b.sampleRate, peak: 0.62 };
@@ -956,6 +1010,22 @@ class SoundEffects {
 
   public playCrushVictory() {
     this.playSfx('crushVictory', 0.68, 1046.5);
+  }
+
+  public playSliceJuicy() {
+    this.playSfx('sliceJuicy', 0.56, 880);
+  }
+
+  public playSliceCombo() {
+    this.playSfx('sliceCombo', 0.62, 1318.51);
+  }
+
+  public playSliceBomb() {
+    this.playSfx('sliceBomb', 0.64, 146.83);
+  }
+
+  public playSliceFever() {
+    this.playSfx('sliceFever', 0.65, 1046.5);
   }
 
   public playVictory() {

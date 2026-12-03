@@ -4,6 +4,7 @@ export type GameModeKey =
   | 'flip'
   | 'link'
   | 'crush'
+  | 'slice'
   | 'merge'
   | 'cpstack'
   | 'conveyor'
@@ -14,6 +15,7 @@ export const VALID_GAME_MODES: readonly GameModeKey[] = [
   'flip',
   'link',
   'crush',
+  'slice',
   'merge',
   'cpstack',
   'conveyor',
@@ -25,6 +27,7 @@ export const GAME_MODE_LABELS: Record<GameModeKey, string> = {
   flip: '翻牌記憶',
   link: '連連看',
   crush: '精靈碰碰樂',
+  slice: '果園切切樂',
   merge: '合成大精靈',
   cpstack: 'CP 疊疊消',
   conveyor: '甜品輸送帶',
@@ -55,6 +58,9 @@ const GENERIC_DIFFICULTY_LABELS: Record<string, string> = {
   fever: '狂熱 25 步',
   blitz60: '60 秒狂飆',
   level: '闖關升級',
+  classic3: '經典 3 命',
+  arcade60: '60 秒狂飆',
+  zen90: '90 秒禪切',
 };
 
 export function formatDifficultyLabel(gameMode: GameModeKey | string, difficultyId: string): string {
@@ -101,41 +107,47 @@ export const ARCADE_GAMES_META: ArcadeGameMeta[] = [
     id: 'crush',
     title: '精靈星願碰碰樂',
     shortTitle: '精靈碰碰樂',
-    badge: 'NEW · 闖關升級',
+    badge: '闖關升級',
     tagline: '王國精靈登場！設有無盡闖關升級模式，登入 Google 即可儲存進度不斷晉級！',
     accentGradient: 'from-pink-500 via-rose-400 to-amber-400',
     iconEmoji: '🍭',
+  },
+  {
+    id: 'slice',
+    title: '精靈果園切切樂',
+    shortTitle: '果園切切樂',
+    badge: 'NEW · 爽快連切',
+    tagline: '劃屏一刀連切甜心水果與糖果精靈！觸發彩虹 Fever 狂熱連擊爆賺星幣～',
+    accentGradient: 'from-rose-500 via-orange-400 to-amber-400',
+    iconEmoji: '🍉',
     isNew: true,
   },
   {
     id: 'merge',
     title: '糖果盲盒罐：合成大精靈',
     shortTitle: '合成大精靈',
-    badge: 'NEW · 物理掉落',
+    badge: '物理掉落',
     tagline: '兩隻相同精靈撞埋即刻進化 · 目標合成 SSR 星願蠑螈！',
     accentGradient: 'from-violet-500 to-fuchsia-500',
     iconEmoji: '🫧',
-    isNew: true,
   },
   {
     id: 'tower',
     title: '糖果高塔大冒險',
     shortTitle: '百層爬塔',
-    badge: 'NEW · 祝福爬塔',
+    badge: '祝福爬塔',
     tagline: '迷霧層、CP 層與 Boss 洗牌層連環挑戰 · 過關任選王國祝福！',
     accentGradient: 'from-indigo-500 to-purple-500',
     iconEmoji: '🏰',
-    isNew: true,
   },
   {
     id: 'duel',
     title: '同盤好友 PK 挑戰賽',
     shortTitle: '好友 PK 賽',
-    badge: 'NEW · 戰書對戰',
+    badge: '戰書對戰',
     tagline: '生成同種子 60 秒限時盤面 · 複製 PK 戰書連結約閨蜜／情侶一齊搶分！',
     accentGradient: 'from-sky-500 to-pink-500',
     iconEmoji: '⚔️',
-    isNew: true,
   },
 ];
 
